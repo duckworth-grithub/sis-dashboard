@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-11-30T21:16:19Z",
- "as_of": "2026-11-30T21:15:19Z",
+ "generated_at": "2026-11-30T21:31:30Z",
+ "as_of": "2026-11-30T21:30:25Z",
  "synthetic": false,
  "test_mode": false,
  "pending_launch": false,
@@ -24,18 +24,18 @@
  "coverage": {
   "overall": {
    "eligible": 106445,
-   "covered": 25008,
-   "remaining": 81437,
+   "covered": 25009,
+   "remaining": 81436,
    "pct": 23.5,
-   "covered_this_cycle": 1757,
+   "covered_this_cycle": 1761,
    "pct_this_cycle": 1.7,
-   "carried_only": 23251,
-   "stale": 4245,
+   "carried_only": 23248,
+   "stale": 4244,
    "past_uncounted": 4484,
    "depth": {
-    "0": 81437,
+    "0": 81436,
     "1": 9589,
-    "2plus": 15419
+    "2plus": 15420
    },
    "depth_pct": {
     "0": 76.5,
@@ -47,18 +47,18 @@
   "by_level": {
    "elementary": {
     "eligible": 41777,
-    "covered": 479,
-    "remaining": 41298,
+    "covered": 480,
+    "remaining": 41297,
     "pct": 1.1,
-    "covered_this_cycle": 479,
+    "covered_this_cycle": 480,
     "pct_this_cycle": 1.1,
     "carried_only": 0,
-    "stale": 4245,
+    "stale": 4244,
     "past_uncounted": 4484,
     "depth": {
-     "0": 41298,
+     "0": 41297,
      "1": 374,
-     "2plus": 105
+     "2plus": 106
     },
     "depth_pct": {
      "0": 98.9,
@@ -72,9 +72,9 @@
     "covered": 10802,
     "remaining": 21158,
     "pct": 33.8,
-    "covered_this_cycle": 475,
+    "covered_this_cycle": 476,
     "pct_this_cycle": 1.5,
-    "carried_only": 10327,
+    "carried_only": 10326,
     "stale": 0,
     "past_uncounted": 0,
     "depth": {
@@ -94,9 +94,9 @@
     "covered": 13662,
     "remaining": 13074,
     "pct": 51.1,
-    "covered_this_cycle": 789,
+    "covered_this_cycle": 791,
     "pct_this_cycle": 3.0,
-    "carried_only": 12873,
+    "carried_only": 12871,
     "stale": 0,
     "past_uncounted": 0,
     "depth": {
@@ -161,9 +161,9 @@
    "covered": 24464,
    "remaining": 34232,
    "pct": 41.7,
-   "covered_this_cycle": 1264,
+   "covered_this_cycle": 1267,
    "pct_this_cycle": 2.2,
-   "carried_only": 23200,
+   "carried_only": 23197,
    "stale": 0,
    "past_uncounted": 0,
    "depth": {
@@ -183,9 +183,9 @@
    "covered": 20646,
    "remaining": 19958,
    "pct": 50.8,
-   "covered_this_cycle": 1119,
+   "covered_this_cycle": 1122,
    "pct_this_cycle": 2.8,
-   "carried_only": 19527,
+   "carried_only": 19524,
    "stale": 82,
    "past_uncounted": 83,
    "depth": {
@@ -207,20 +207,20 @@
   },
   "by_role": {
    "student": {
-    "valid_reports": 582,
-    "schools": 417,
+    "valid_reports": 583,
+    "schools": 418,
     "by_level": {
      "elementary": 5,
      "middle": 71,
-     "high": 336,
+     "high": 337,
      "other": 0,
      "unknown": 5
     },
     "new_schools": 94,
-    "this_week": 33,
+    "this_week": 34,
     "last_week": 185,
     "by_survey": {
-     "student": 582
+     "student": 583
     },
     "top_states": [
      {
@@ -306,14 +306,14 @@
      "WI"
     ],
     "valid_by_level": {
-     "mshs": 572,
+     "mshs": 573,
      "elementary": 5,
      "other": 5
     },
     "schools_by_level": {
-     "mshs": 407,
-     "elementary": 5,
-     "other": 5
+     "mshs": 408,
+     "other": 5,
+     "elementary": 5
     },
     "new_by_level": {
      "mshs": 85,
@@ -321,7 +321,7 @@
      "other": 5
     },
     "this_week_by_level": {
-     "mshs": 33
+     "mshs": 34
     },
     "last_week_by_level": {
      "mshs": 182,
@@ -391,11 +391,11 @@
        "schools": 9
       },
       {
-       "st": "MN",
+       "st": "TN",
        "schools": 9
       },
       {
-       "st": "TN",
+       "st": "MN",
        "schools": 9
       },
       {
@@ -403,15 +403,15 @@
        "schools": 7
       },
       {
-       "st": "UT",
-       "schools": 6
-      },
-      {
        "st": "AR",
        "schools": 6
       },
       {
        "st": "MI",
+       "schools": 6
+      },
+      {
+       "st": "UT",
        "schools": 6
       },
       {
@@ -424,7 +424,7 @@
       },
       {
        "st": "IN",
-       "schools": 4
+       "schools": 5
       },
       {
        "st": "NH",
@@ -437,10 +437,6 @@
       {
        "st": "OK",
        "schools": 4
-      },
-      {
-       "st": "OH",
-       "schools": 3
       },
       {
        "st": "SD",
@@ -459,7 +455,15 @@
        "schools": 3
       },
       {
-       "st": "ME",
+       "st": "OH",
+       "schools": 3
+      },
+      {
+       "st": "DE",
+       "schools": 2
+      },
+      {
+       "st": "MA",
        "schools": 2
       },
       {
@@ -471,39 +475,15 @@
        "schools": 2
       },
       {
+       "st": "ME",
+       "schools": 2
+      },
+      {
        "st": "NE",
        "schools": 2
       },
       {
-       "st": "MA",
-       "schools": 2
-      },
-      {
-       "st": "DE",
-       "schools": 2
-      },
-      {
-       "st": "HI",
-       "schools": 1
-      },
-      {
-       "st": "ID",
-       "schools": 1
-      },
-      {
        "st": "KY",
-       "schools": 1
-      },
-      {
-       "st": "DC",
-       "schools": 1
-      },
-      {
-       "st": "ND",
-       "schools": 1
-      },
-      {
-       "st": "MS",
        "schools": 1
       },
       {
@@ -511,11 +491,31 @@
        "schools": 1
       },
       {
-       "st": "RI",
+       "st": "ID",
+       "schools": 1
+      },
+      {
+       "st": "DC",
        "schools": 1
       },
       {
        "st": "NV",
+       "schools": 1
+      },
+      {
+       "st": "MS",
+       "schools": 1
+      },
+      {
+       "st": "ND",
+       "schools": 1
+      },
+      {
+       "st": "HI",
+       "schools": 1
+      },
+      {
+       "st": "RI",
        "schools": 1
       }
      ],
@@ -589,11 +589,11 @@
        "schools": 8
       },
       {
-       "st": "SC",
+       "st": "AR",
        "schools": 6
       },
       {
-       "st": "AR",
+       "st": "SC",
        "schools": 6
       },
       {
@@ -601,23 +601,19 @@
        "schools": 6
       },
       {
-       "st": "UT",
-       "schools": 5
-      },
-      {
        "st": "AK",
        "schools": 5
       },
       {
+       "st": "UT",
+       "schools": 5
+      },
+      {
        "st": "IN",
-       "schools": 4
+       "schools": 5
       },
       {
        "st": "NH",
-       "schools": 4
-      },
-      {
-       "st": "CO",
        "schools": 4
       },
       {
@@ -625,12 +621,12 @@
        "schools": 4
       },
       {
-       "st": "OK",
+       "st": "CO",
        "schools": 4
       },
       {
-       "st": "OH",
-       "schools": 3
+       "st": "OK",
+       "schools": 4
       },
       {
        "st": "SD",
@@ -649,7 +645,15 @@
        "schools": 3
       },
       {
-       "st": "ME",
+       "st": "OH",
+       "schools": 3
+      },
+      {
+       "st": "DE",
+       "schools": 2
+      },
+      {
+       "st": "MA",
        "schools": 2
       },
       {
@@ -661,39 +665,15 @@
        "schools": 2
       },
       {
+       "st": "ME",
+       "schools": 2
+      },
+      {
        "st": "NE",
        "schools": 2
       },
       {
-       "st": "MA",
-       "schools": 2
-      },
-      {
-       "st": "DE",
-       "schools": 2
-      },
-      {
-       "st": "HI",
-       "schools": 1
-      },
-      {
-       "st": "ID",
-       "schools": 1
-      },
-      {
        "st": "KY",
-       "schools": 1
-      },
-      {
-       "st": "DC",
-       "schools": 1
-      },
-      {
-       "st": "ND",
-       "schools": 1
-      },
-      {
-       "st": "MS",
        "schools": 1
       },
       {
@@ -701,17 +681,41 @@
        "schools": 1
       },
       {
-       "st": "RI",
+       "st": "ID",
+       "schools": 1
+      },
+      {
+       "st": "DC",
        "schools": 1
       },
       {
        "st": "NV",
        "schools": 1
+      },
+      {
+       "st": "MS",
+       "schools": 1
+      },
+      {
+       "st": "ND",
+       "schools": 1
+      },
+      {
+       "st": "HI",
+       "schools": 1
+      },
+      {
+       "st": "RI",
+       "schools": 1
       }
      ],
      "elementary": [
       {
-       "st": "SC",
+       "st": "MO",
+       "schools": 1
+      },
+      {
+       "st": "NY",
        "schools": 1
       },
       {
@@ -719,15 +723,11 @@
        "schools": 1
       },
       {
-       "st": "MO",
-       "schools": 1
-      },
-      {
        "st": "TX",
        "schools": 1
       },
       {
-       "st": "NY",
+       "st": "SC",
        "schools": 1
       }
      ]
@@ -935,9 +935,9 @@
      {
       "week_start": "2026-11-30",
       "partial": true,
-      "reports": 33,
+      "reports": 34,
       "by_level": {
-       "mshs": 33
+       "mshs": 34
       }
      }
     ],
@@ -1427,32 +1427,32 @@
      },
      {
       "date": "2026-11-30",
-      "valid": 33,
+      "valid": 34,
       "new": 4,
       "new_by_level": {
        "mshs": 4
       },
       "by_level": {
-       "mshs": 33
+       "mshs": 34
       }
      }
     ]
    },
    "educator": {
-    "valid_reports": 2864,
-    "schools": 1318,
+    "valid_reports": 2871,
+    "schools": 1320,
     "by_level": {
-     "elementary": 465,
-     "middle": 388,
+     "elementary": 466,
+     "middle": 389,
      "high": 451,
      "other": 0,
      "unknown": 14
     },
-    "new_schools": 638,
-    "this_week": 265,
+    "new_schools": 639,
+    "this_week": 272,
     "last_week": 290,
     "by_survey": {
-     "educator": 2864
+     "educator": 2871
     },
     "top_states": [
      {
@@ -1461,7 +1461,7 @@
      },
      {
       "st": "MD",
-      "schools": 234
+      "schools": 236
      },
      {
       "st": "VA",
@@ -1533,23 +1533,23 @@
      "WV"
     ],
     "valid_by_level": {
-     "elementary": 885,
-     "mshs": 1963,
+     "elementary": 888,
+     "mshs": 1967,
      "other": 16
     },
     "schools_by_level": {
-     "mshs": 839,
-     "elementary": 465,
+     "elementary": 466,
+     "mshs": 840,
      "other": 14
     },
     "new_by_level": {
-     "elementary": 462,
+     "elementary": 463,
      "mshs": 162,
      "other": 14
     },
     "this_week_by_level": {
-     "mshs": 154,
-     "elementary": 110,
+     "mshs": 158,
+     "elementary": 113,
      "other": 1
     },
     "last_week_by_level": {
@@ -1565,7 +1565,7 @@
       },
       {
        "st": "MD",
-       "schools": 234
+       "schools": 236
       },
       {
        "st": "VA",
@@ -1616,15 +1616,15 @@
        "schools": 8
       },
       {
-       "st": "MA",
-       "schools": 7
-      },
-      {
        "st": "MI",
        "schools": 7
       },
       {
        "st": "OH",
+       "schools": 7
+      },
+      {
+       "st": "MA",
        "schools": 7
       },
       {
@@ -1636,7 +1636,7 @@
        "schools": 5
       },
       {
-       "st": "WI",
+       "st": "CO",
        "schools": 4
       },
       {
@@ -1644,7 +1644,7 @@
        "schools": 4
       },
       {
-       "st": "CO",
+       "st": "WI",
        "schools": 4
       },
       {
@@ -1652,7 +1652,7 @@
        "schools": 3
       },
       {
-       "st": "NC",
+       "st": "WA",
        "schools": 2
       },
       {
@@ -1660,19 +1660,11 @@
        "schools": 2
       },
       {
-       "st": "DE",
-       "schools": 2
-      },
-      {
-       "st": "MN",
-       "schools": 2
-      },
-      {
        "st": "RI",
        "schools": 2
       },
       {
-       "st": "WA",
+       "st": "DE",
        "schools": 2
       },
       {
@@ -1680,8 +1672,36 @@
        "schools": 2
       },
       {
+       "st": "MN",
+       "schools": 2
+      },
+      {
        "st": "FL",
        "schools": 2
+      },
+      {
+       "st": "NC",
+       "schools": 2
+      },
+      {
+       "st": "IA",
+       "schools": 1
+      },
+      {
+       "st": "NE",
+       "schools": 1
+      },
+      {
+       "st": "UT",
+       "schools": 1
+      },
+      {
+       "st": "MS",
+       "schools": 1
+      },
+      {
+       "st": "ID",
+       "schools": 1
       },
       {
        "st": "DC",
@@ -1692,31 +1712,11 @@
        "schools": 1
       },
       {
-       "st": "CT",
-       "schools": 1
-      },
-      {
-       "st": "GU",
-       "schools": 1
-      },
-      {
-       "st": "NE",
-       "schools": 1
-      },
-      {
-       "st": "IA",
-       "schools": 1
-      },
-      {
-       "st": "ID",
-       "schools": 1
-      },
-      {
        "st": "WV",
        "schools": 1
       },
       {
-       "st": "MS",
+       "st": "CT",
        "schools": 1
       },
       {
@@ -1724,7 +1724,7 @@
        "schools": 1
       },
       {
-       "st": "UT",
+       "st": "GU",
        "schools": 1
       }
      ],
@@ -1735,7 +1735,7 @@
       },
       {
        "st": "MD",
-       "schools": 127
+       "schools": 128
       },
       {
        "st": "VA",
@@ -1806,15 +1806,15 @@
        "schools": 3
       },
       {
-       "st": "NV",
-       "schools": 3
-      },
-      {
        "st": "CO",
        "schools": 3
       },
       {
        "st": "IN",
+       "schools": 3
+      },
+      {
+       "st": "NV",
        "schools": 3
       },
       {
@@ -1826,7 +1826,7 @@
        "schools": 2
       },
       {
-       "st": "WI",
+       "st": "OK",
        "schools": 2
       },
       {
@@ -1834,12 +1834,36 @@
        "schools": 2
       },
       {
-       "st": "OK",
+       "st": "FL",
        "schools": 2
       },
       {
-       "st": "FL",
+       "st": "WI",
        "schools": 2
+      },
+      {
+       "st": "IA",
+       "schools": 1
+      },
+      {
+       "st": "NE",
+       "schools": 1
+      },
+      {
+       "st": "RI",
+       "schools": 1
+      },
+      {
+       "st": "ID",
+       "schools": 1
+      },
+      {
+       "st": "WA",
+       "schools": 1
+      },
+      {
+       "st": "NC",
+       "schools": 1
       },
       {
        "st": "DC",
@@ -1854,30 +1878,6 @@
        "schools": 1
       },
       {
-       "st": "RI",
-       "schools": 1
-      },
-      {
-       "st": "WA",
-       "schools": 1
-      },
-      {
-       "st": "NE",
-       "schools": 1
-      },
-      {
-       "st": "IA",
-       "schools": 1
-      },
-      {
-       "st": "NC",
-       "schools": 1
-      },
-      {
-       "st": "ID",
-       "schools": 1
-      },
-      {
        "st": "OR",
        "schools": 1
       }
@@ -1889,7 +1889,7 @@
       },
       {
        "st": "MD",
-       "schools": 106
+       "schools": 107
       },
       {
        "st": "VA",
@@ -1940,6 +1940,10 @@
        "schools": 2
       },
       {
+       "st": "MI",
+       "schools": 2
+      },
+      {
        "st": "TX",
        "schools": 2
       },
@@ -1948,15 +1952,31 @@
        "schools": 2
       },
       {
-       "st": "MI",
-       "schools": 2
+       "st": "UT",
+       "schools": 1
+      },
+      {
+       "st": "MS",
+       "schools": 1
       },
       {
        "st": "NC",
        "schools": 1
       },
       {
+       "st": "RI",
+       "schools": 1
+      },
+      {
+       "st": "IL",
+       "schools": 1
+      },
+      {
        "st": "MA",
+       "schools": 1
+      },
+      {
+       "st": "WV",
        "schools": 1
       },
       {
@@ -1965,26 +1985,6 @@
       },
       {
        "st": "CO",
-       "schools": 1
-      },
-      {
-       "st": "RI",
-       "schools": 1
-      },
-      {
-       "st": "WV",
-       "schools": 1
-      },
-      {
-       "st": "MS",
-       "schools": 1
-      },
-      {
-       "st": "UT",
-       "schools": 1
-      },
-      {
-       "st": "IL",
        "schools": 1
       }
      ]
@@ -2107,18 +2107,18 @@
      "all": {
       "st": "MD",
       "state": "Maryland",
-      "n": 289,
-      "schools": 234,
-      "schools_new": 111,
+      "n": 296,
+      "schools": 236,
+      "schools_new": 112,
       "prev": 315,
       "new_mshs_7d": 4,
-      "new_elem_7d": 54
+      "new_elem_7d": 55
      },
      "mshs": {
       "st": "MD",
       "state": "Maryland",
-      "n": 156,
-      "schools": 127,
+      "n": 160,
+      "schools": 128,
       "schools_new": 5,
       "prev": 230,
       "new_mshs_7d": 4,
@@ -2127,12 +2127,12 @@
      "elementary": {
       "st": "MD",
       "state": "Maryland",
-      "n": 133,
-      "schools": 106,
-      "schools_new": 105,
+      "n": 136,
+      "schools": 107,
+      "schools_new": 106,
       "prev": 85,
       "new_mshs_7d": 0,
-      "new_elem_7d": 54
+      "new_elem_7d": 55
      }
     },
     "weekly": [
@@ -2205,10 +2205,10 @@
      {
       "week_start": "2026-11-30",
       "partial": true,
-      "reports": 265,
+      "reports": 272,
       "by_level": {
-       "mshs": 154,
-       "elementary": 110,
+       "mshs": 158,
+       "elementary": 113,
        "other": 1
       }
      }
@@ -2813,36 +2813,36 @@
      },
      {
       "date": "2026-11-30",
-      "valid": 265,
-      "new": 66,
+      "valid": 272,
+      "new": 67,
       "new_by_level": {
-       "elementary": 59,
+       "elementary": 60,
        "mshs": 6,
        "other": 1
       },
       "by_level": {
-       "mshs": 154,
-       "elementary": 110,
+       "mshs": 158,
+       "elementary": 113,
        "other": 1
       }
      }
     ]
    },
    "librarian": {
-    "valid_reports": 130,
-    "schools": 109,
+    "valid_reports": 131,
+    "schools": 110,
     "by_level": {
      "elementary": 26,
      "middle": 40,
-     "high": 42,
+     "high": 43,
      "other": 0,
      "unknown": 1
     },
     "new_schools": 33,
-    "this_week": 7,
+    "this_week": 8,
     "last_week": 5,
     "by_survey": {
-     "librarian": 130
+     "librarian": 131
     },
     "top_states": [
      {
@@ -2874,7 +2874,7 @@
       "schools": 4
      },
      {
-      "st": "AZ",
+      "st": "NJ",
       "schools": 3
      }
     ],
@@ -2888,6 +2888,7 @@
      "CT",
      "GA",
      "IA",
+     "IL",
      "KS",
      "KY",
      "MA",
@@ -2909,13 +2910,13 @@
      "WI"
     ],
     "valid_by_level": {
-     "mshs": 83,
+     "mshs": 84,
      "elementary": 26,
      "other": 1
     },
     "schools_by_level": {
+     "mshs": 83,
      "elementary": 26,
-     "mshs": 82,
      "other": 1
     },
     "new_by_level": {
@@ -2925,7 +2926,7 @@
     },
     "this_week_by_level": {
      "elementary": 5,
-     "mshs": 1
+     "mshs": 2
     },
     "last_week_by_level": {
      "mshs": 3,
@@ -2962,7 +2963,7 @@
        "schools": 4
       },
       {
-       "st": "AZ",
+       "st": "NJ",
        "schools": 3
       },
       {
@@ -2970,7 +2971,7 @@
        "schools": 3
       },
       {
-       "st": "NJ",
+       "st": "AZ",
        "schools": 3
       },
       {
@@ -2986,15 +2987,7 @@
        "schools": 2
       },
       {
-       "st": "MT",
-       "schools": 2
-      },
-      {
        "st": "KY",
-       "schools": 2
-      },
-      {
-       "st": "GA",
        "schools": 2
       },
       {
@@ -3002,7 +2995,15 @@
        "schools": 2
       },
       {
+       "st": "MT",
+       "schools": 2
+      },
+      {
        "st": "OH",
+       "schools": 2
+      },
+      {
+       "st": "GA",
        "schools": 2
       },
       {
@@ -3010,19 +3011,7 @@
        "schools": 1
       },
       {
-       "st": "NV",
-       "schools": 1
-      },
-      {
-       "st": "ME",
-       "schools": 1
-      },
-      {
-       "st": "WA",
-       "schools": 1
-      },
-      {
-       "st": "NY",
+       "st": "KS",
        "schools": 1
       },
       {
@@ -3034,7 +3023,11 @@
        "schools": 1
       },
       {
-       "st": "KS",
+       "st": "NV",
+       "schools": 1
+      },
+      {
+       "st": "ME",
        "schools": 1
       },
       {
@@ -3043,6 +3036,18 @@
       },
       {
        "st": "NH",
+       "schools": 1
+      },
+      {
+       "st": "WA",
+       "schools": 1
+      },
+      {
+       "st": "IL",
+       "schools": 1
+      },
+      {
+       "st": "NY",
        "schools": 1
       }
      ],
@@ -3072,7 +3077,7 @@
        "schools": 4
       },
       {
-       "st": "CT",
+       "st": "SC",
        "schools": 3
       },
       {
@@ -3080,12 +3085,8 @@
        "schools": 3
       },
       {
-       "st": "SC",
+       "st": "CT",
        "schools": 3
-      },
-      {
-       "st": "AZ",
-       "schools": 2
       },
       {
        "st": "PA",
@@ -3093,6 +3094,14 @@
       },
       {
        "st": "MI",
+       "schools": 2
+      },
+      {
+       "st": "MA",
+       "schools": 2
+      },
+      {
+       "st": "AZ",
        "schools": 2
       },
       {
@@ -3104,11 +3113,19 @@
        "schools": 2
       },
       {
-       "st": "MA",
-       "schools": 2
+       "st": "AK",
+       "schools": 1
       },
       {
-       "st": "AK",
+       "st": "KS",
+       "schools": 1
+      },
+      {
+       "st": "CO",
+       "schools": 1
+      },
+      {
+       "st": "IA",
        "schools": 1
       },
       {
@@ -3117,26 +3134,6 @@
       },
       {
        "st": "ME",
-       "schools": 1
-      },
-      {
-       "st": "NY",
-       "schools": 1
-      },
-      {
-       "st": "CO",
-       "schools": 1
-      },
-      {
-       "st": "AL",
-       "schools": 1
-      },
-      {
-       "st": "IA",
-       "schools": 1
-      },
-      {
-       "st": "KS",
        "schools": 1
       },
       {
@@ -3150,6 +3147,18 @@
       {
        "st": "NH",
        "schools": 1
+      },
+      {
+       "st": "IL",
+       "schools": 1
+      },
+      {
+       "st": "NY",
+       "schools": 1
+      },
+      {
+       "st": "AL",
+       "schools": 1
       }
      ],
      "elementary": [
@@ -3158,11 +3167,11 @@
        "schools": 9
       },
       {
-       "st": "VA",
+       "st": "AR",
        "schools": 4
       },
       {
-       "st": "AR",
+       "st": "VA",
        "schools": 4
       },
       {
@@ -3174,7 +3183,7 @@
        "schools": 2
       },
       {
-       "st": "SC",
+       "st": "CA",
        "schools": 1
       },
       {
@@ -3182,15 +3191,15 @@
        "schools": 1
       },
       {
-       "st": "WA",
-       "schools": 1
-      },
-      {
-       "st": "CA",
+       "st": "SC",
        "schools": 1
       },
       {
        "st": "OH",
+       "schools": 1
+      },
+      {
+       "st": "WA",
        "schools": 1
       }
      ]
@@ -3206,6 +3215,7 @@
       "CT",
       "GA",
       "IA",
+      "IL",
       "KS",
       "KY",
       "MA",
@@ -3236,6 +3246,7 @@
       "CT",
       "GA",
       "IA",
+      "IL",
       "KS",
       "MA",
       "MD",
@@ -3305,7 +3316,7 @@
      "mshs": 168,
      "valid_district": 20,
      "valid_elementary": 35,
-     "valid_mshs": 75,
+     "valid_mshs": 76,
      "district_by_reason": {
       "valid (not submitted)": 16,
       "valid": 4,
@@ -3318,10 +3329,10 @@
       "ambiguous": 1
      },
      "mshs_by_reason": {
-      "valid": 71,
+      "valid": 72,
       "valid (not submitted)": 4,
       "speeder (not submitted)": 1,
-      "unfinished (not submitted)": 88,
+      "unfinished (not submitted)": 87,
       "unmatched": 4
      }
     },
@@ -3390,10 +3401,10 @@
      {
       "week_start": "2026-11-30",
       "partial": true,
-      "reports": 7,
+      "reports": 8,
       "by_level": {
        "elementary": 5,
-       "mshs": 1
+       "mshs": 2
       }
      }
     ],
@@ -3838,14 +3849,14 @@
      },
      {
       "date": "2026-11-30",
-      "valid": 7,
+      "valid": 8,
       "new": 3,
       "new_by_level": {
        "elementary": 3
       },
       "by_level": {
        "elementary": 5,
-       "mshs": 1
+       "mshs": 2
       }
      }
     ]
@@ -3857,8 +3868,8 @@
  },
  "depth": {
   "one_report": 9589,
-  "two_plus": 15419,
-  "new_two_plus_this_week": 20,
+  "two_plus": 15420,
+  "new_two_plus_this_week": 21,
   "new_two_plus_last_week": 38,
   "median_days_first_to_second": 0.1
  },
@@ -3896,7 +3907,7 @@
   },
   "this_week": {
    "week_start": "2026-11-30",
-   "new": 72,
+   "new": 73,
    "days_elapsed": 1
   },
   "last_week": {
@@ -4024,17 +4035,17 @@
    {
     "week_start": "2026-11-30",
     "partial": true,
-    "new": 72,
+    "new": 73,
     "by_level": {
-     "elementary": 62,
+     "elementary": 63,
      "middle": 5,
      "high": 5,
      "other": 0,
      "unknown": 0
     },
     "new_mshs_nces": 11,
-    "second_reports": 20,
-    "valid_responses": 305
+    "second_reports": 21,
+    "valid_responses": 314
    }
   ],
   "daily": [
@@ -4185,8 +4196,8 @@
    },
    {
     "date": "2026-11-30",
-    "new": 72,
-    "valid_responses": 305
+    "new": 73,
+    "valid_responses": 314
    }
   ]
  },
@@ -5253,20 +5264,20 @@
    "state": "Maryland",
    "st": "MD",
    "eligible": 1439,
-   "covered": 603,
-   "remaining": 836,
-   "pct": 41.9,
-   "stale": 398,
+   "covered": 604,
+   "remaining": 835,
+   "pct": 42.0,
+   "stale": 397,
    "one": 147,
-   "two_plus": 456,
-   "new_this_week": 53,
+   "two_plus": 457,
+   "new_this_week": 54,
    "new_last_week": 14,
    "by_level": {
     "elementary": {
      "eligible": 804,
-     "covered": 111,
-     "two_plus": 34,
-     "stale": 398
+     "covered": 112,
+     "two_plus": 35,
+     "stale": 397
     },
     "middle": {
      "eligible": 346,
@@ -6817,39 +6828,39 @@
  "channels": [
   {
    "channel": "website_organic",
-   "starts": 4076,
-   "completes": 2753,
-   "valid": 2679,
-   "matched": 2679,
-   "new_schools": 591,
-   "second_reports": 212,
-   "redundant": 1860,
-   "conv_start_complete": 67.5,
+   "starts": 4085,
+   "completes": 2760,
+   "valid": 2686,
+   "matched": 2686,
+   "new_schools": 592,
+   "second_reports": 213,
+   "redundant": 1865,
+   "conv_start_complete": 67.6,
    "conv_complete_valid": 97.3,
-   "conv_valid_new": 22.1,
+   "conv_valid_new": 22.0,
    "by_level_new": {
-    "elementary": 439,
+    "elementary": 440,
     "middle": 110,
     "high": 42,
     "other": 0,
     "unknown": 13
    },
    "new_mshs_nces": 97,
-   "new_this_week": 58,
+   "new_this_week": 59,
    "new_last_week": 28
   },
   {
    "channel": "paid",
-   "starts": 439,
-   "completes": 324,
-   "valid": 289,
-   "matched": 289,
+   "starts": 440,
+   "completes": 325,
+   "valid": 290,
+   "matched": 290,
    "new_schools": 61,
    "second_reports": 41,
-   "redundant": 187,
-   "conv_start_complete": 73.8,
+   "redundant": 188,
+   "conv_start_complete": 73.9,
    "conv_complete_valid": 89.2,
-   "conv_valid_new": 21.1,
+   "conv_valid_new": 21.0,
    "by_level_new": {
     "elementary": 3,
     "middle": 10,
@@ -7002,13 +7013,13 @@
   {
    "channel": "email_other",
    "starts": 16,
-   "completes": 1,
-   "valid": 1,
-   "matched": 1,
+   "completes": 2,
+   "valid": 2,
+   "matched": 2,
    "new_schools": 0,
    "second_reports": 0,
-   "redundant": 1,
-   "conv_start_complete": 6.2,
+   "redundant": 2,
+   "conv_start_complete": 12.5,
    "conv_complete_valid": 100.0,
    "conv_valid_new": 0.0,
    "by_level_new": {
@@ -7026,15 +7037,15 @@
  "channels_4w": [
   {
    "channel": "website_organic",
-   "valid": 2033,
-   "new_schools": 391,
+   "valid": 2040,
+   "new_schools": 392,
    "conv_valid_new": 19.2
   },
   {
    "channel": "paid",
-   "valid": 289,
+   "valid": 290,
    "new_schools": 61,
-   "conv_valid_new": 21.1
+   "conv_valid_new": 21.0
   },
   {
    "channel": "redirect_from_educator",
@@ -7074,7 +7085,7 @@
   },
   {
    "channel": "email_other",
-   "valid": 1,
+   "valid": 2,
    "new_schools": 0,
    "conv_valid_new": 0.0
   }
@@ -7083,18 +7094,18 @@
   "all": [
    {
     "source": "untagged",
-    "starts": 5062,
-    "completes": 3318,
-    "valid": 3215,
-    "matched": 3195,
-    "new_schools": 656,
-    "second_reports": 252,
-    "redundant": 2269,
-    "conv_start_complete": 65.5,
+    "starts": 5071,
+    "completes": 3325,
+    "valid": 3222,
+    "matched": 3202,
+    "new_schools": 657,
+    "second_reports": 253,
+    "redundant": 2274,
+    "conv_start_complete": 65.6,
     "conv_complete_valid": 96.9,
     "conv_valid_new": 20.4,
     "by_level_new": {
-     "elementary": 473,
+     "elementary": 474,
      "middle": 128,
      "high": 55,
      "other": 0,
@@ -7103,7 +7114,7 @@
     "new_mshs_nces": 115,
     "by_survey": {
      "student": 267,
-     "educator": 2826,
+     "educator": 2833,
      "librarian": 122
     },
     "states": [
@@ -7152,23 +7163,23 @@
      "WI",
      "WV"
     ],
-    "this_week": 279,
+    "this_week": 286,
     "last_week": 361,
     "first_seen": "2026-10-19",
     "last_seen": "2026-11-30"
    },
    {
     "source": "instagram",
-    "starts": 439,
-    "completes": 324,
-    "valid": 289,
-    "matched": 289,
+    "starts": 440,
+    "completes": 325,
+    "valid": 290,
+    "matched": 290,
     "new_schools": 61,
     "second_reports": 41,
-    "redundant": 187,
-    "conv_start_complete": 73.8,
+    "redundant": 188,
+    "conv_start_complete": 73.9,
     "conv_complete_valid": 89.2,
-    "conv_valid_new": 21.1,
+    "conv_valid_new": 21.0,
     "by_level_new": {
      "elementary": 3,
      "middle": 10,
@@ -7179,7 +7190,7 @@
     "new_mshs_nces": 49,
     "by_survey": {
      "librarian": 2,
-     "student": 286,
+     "student": 287,
      "educator": 1
     },
     "states": [
@@ -7228,7 +7239,7 @@
      "WA",
      "WI"
     ],
-    "this_week": 23,
+    "this_week": 24,
     "last_week": 107,
     "first_seen": "2026-11-07",
     "last_seen": "2026-11-30"
@@ -7360,6 +7371,38 @@
     "last_seen": "2026-11-14"
    },
    {
+    "source": "hs_email",
+    "starts": 10,
+    "completes": 2,
+    "valid": 2,
+    "matched": 2,
+    "new_schools": 0,
+    "second_reports": 0,
+    "redundant": 2,
+    "conv_start_complete": 20.0,
+    "conv_complete_valid": 100.0,
+    "conv_valid_new": 0.0,
+    "by_level_new": {
+     "elementary": 0,
+     "middle": 0,
+     "high": 0,
+     "other": 0,
+     "unknown": 0
+    },
+    "new_mshs_nces": 0,
+    "by_survey": {
+     "librarian": 2
+    },
+    "states": [
+     "IL",
+     "MA"
+    ],
+    "this_week": 1,
+    "last_week": 0,
+    "first_seen": "2026-11-02",
+    "last_seen": "2026-11-30"
+   },
+   {
     "source": "ietc",
     "starts": 2,
     "completes": 2,
@@ -7389,37 +7432,6 @@
     "last_week": 0,
     "first_seen": "2026-11-12",
     "last_seen": "2026-11-19"
-   },
-   {
-    "source": "hs_email",
-    "starts": 10,
-    "completes": 1,
-    "valid": 1,
-    "matched": 1,
-    "new_schools": 0,
-    "second_reports": 0,
-    "redundant": 1,
-    "conv_start_complete": 10.0,
-    "conv_complete_valid": 100.0,
-    "conv_valid_new": 0.0,
-    "by_level_new": {
-     "elementary": 0,
-     "middle": 0,
-     "high": 0,
-     "other": 0,
-     "unknown": 0
-    },
-    "new_mshs_nces": 0,
-    "by_survey": {
-     "librarian": 1
-    },
-    "states": [
-     "MA"
-    ],
-    "this_week": 0,
-    "last_week": 0,
-    "first_seen": "2026-11-02",
-    "last_seen": "2026-11-30"
    },
    {
     "source": "braze",
@@ -7537,13 +7549,13 @@
     "by_source": [
      {
       "source": "instagram",
-      "starts": 397,
-      "completes": 321,
-      "valid": 286,
-      "matched": 286,
+      "starts": 398,
+      "completes": 322,
+      "valid": 287,
+      "matched": 287,
       "new_schools": 59,
       "second_reports": 41,
-      "redundant": 186,
+      "redundant": 187,
       "conv_start_complete": 80.9,
       "conv_complete_valid": 89.1,
       "conv_valid_new": 20.6,
@@ -7556,7 +7568,7 @@
       },
       "new_mshs_nces": 49,
       "by_survey": {
-       "student": 286
+       "student": 287
       },
       "states": [
        "AK",
@@ -7604,12 +7616,12 @@
        "WA",
        "WI"
       ],
-      "this_week": 23,
+      "this_week": 24,
       "last_week": 106,
       "first_seen": "2026-11-07",
       "last_seen": "2026-11-30",
       "valid_by_level": {
-       "mshs": 280,
+       "mshs": 281,
        "other": 4,
        "elementary": 2
       }
@@ -7819,13 +7831,13 @@
     "by_medium": [
      {
       "medium": "paid_social",
-      "starts": 397,
-      "completes": 321,
-      "valid": 286,
-      "matched": 286,
+      "starts": 398,
+      "completes": 322,
+      "valid": 287,
+      "matched": 287,
       "new_schools": 59,
       "second_reports": 41,
-      "redundant": 186,
+      "redundant": 187,
       "conv_start_complete": 80.9,
       "conv_complete_valid": 89.1,
       "conv_valid_new": 20.6,
@@ -7838,7 +7850,7 @@
       },
       "new_mshs_nces": 49,
       "by_survey": {
-       "student": 286
+       "student": 287
       },
       "states": [
        "AK",
@@ -7886,7 +7898,7 @@
        "WA",
        "WI"
       ],
-      "this_week": 23,
+      "this_week": 24,
       "last_week": 106,
       "first_seen": "2026-11-07",
       "last_seen": "2026-11-30"
@@ -8359,16 +8371,16 @@
       "source": "instagram",
       "medium": "paid_social",
       "campaign": "teen_city_rep_a",
-      "starts": 30,
-      "completes": 23,
-      "valid": 22,
-      "matched": 22,
+      "starts": 31,
+      "completes": 24,
+      "valid": 23,
+      "matched": 23,
       "new_schools": 6,
       "second_reports": 7,
-      "redundant": 9,
-      "conv_start_complete": 76.7,
-      "conv_complete_valid": 95.7,
-      "conv_valid_new": 27.3,
+      "redundant": 10,
+      "conv_start_complete": 77.4,
+      "conv_complete_valid": 95.8,
+      "conv_valid_new": 26.1,
       "by_level_new": {
        "elementary": 0,
        "middle": 2,
@@ -8378,13 +8390,14 @@
       },
       "new_mshs_nces": 6,
       "by_survey": {
-       "student": 22
+       "student": 23
       },
       "states": [
        "AK",
        "AZ",
        "CA",
        "GA",
+       "IN",
        "LA",
        "NC",
        "NY",
@@ -8393,7 +8406,7 @@
        "WA",
        "WI"
       ],
-      "this_week": 3,
+      "this_week": 4,
       "last_week": 19,
       "first_seen": "2026-11-25",
       "last_seen": "2026-11-30"
@@ -9201,7 +9214,7 @@
       "week_start": "2026-11-30",
       "partial": true,
       "by_source": {
-       "instagram": 23,
+       "instagram": 24,
        "untagged": 10,
        "angela": 0,
        "sis": 0,
@@ -9217,18 +9230,18 @@
     "by_source": [
      {
       "source": "untagged",
-      "starts": 4322,
-      "completes": 2904,
-      "valid": 2826,
-      "matched": 2826,
-      "new_schools": 606,
-      "second_reports": 220,
-      "redundant": 1984,
+      "starts": 4331,
+      "completes": 2911,
+      "valid": 2833,
+      "matched": 2833,
+      "new_schools": 607,
+      "second_reports": 221,
+      "redundant": 1989,
       "conv_start_complete": 67.2,
       "conv_complete_valid": 97.3,
       "conv_valid_new": 21.4,
       "by_level_new": {
-       "elementary": 453,
+       "elementary": 454,
        "middle": 111,
        "high": 42,
        "other": 0,
@@ -9236,7 +9249,7 @@
       },
       "new_mshs_nces": 99,
       "by_survey": {
-       "educator": 2826
+       "educator": 2833
       },
       "states": [
        "AK",
@@ -9278,13 +9291,13 @@
        "WI",
        "WV"
       ],
-      "this_week": 262,
+      "this_week": 269,
       "last_week": 286,
       "first_seen": "2026-10-19",
       "last_seen": "2026-11-30",
       "valid_by_level": {
-       "elementary": 876,
-       "mshs": 1935,
+       "elementary": 879,
+       "mshs": 1939,
        "other": 15
       }
      },
@@ -9506,18 +9519,18 @@
     "by_medium": [
      {
       "medium": "none",
-      "starts": 4260,
-      "completes": 2886,
-      "valid": 2813,
-      "matched": 2813,
-      "new_schools": 598,
-      "second_reports": 219,
-      "redundant": 1981,
-      "conv_start_complete": 67.7,
+      "starts": 4269,
+      "completes": 2893,
+      "valid": 2820,
+      "matched": 2820,
+      "new_schools": 599,
+      "second_reports": 220,
+      "redundant": 1986,
+      "conv_start_complete": 67.8,
       "conv_complete_valid": 97.5,
-      "conv_valid_new": 21.3,
+      "conv_valid_new": 21.2,
       "by_level_new": {
-       "elementary": 450,
+       "elementary": 451,
        "middle": 108,
        "high": 40,
        "other": 0,
@@ -9525,7 +9538,7 @@
       },
       "new_mshs_nces": 96,
       "by_survey": {
-       "educator": 2813
+       "educator": 2820
       },
       "states": [
        "AK",
@@ -9566,7 +9579,7 @@
        "WI",
        "WV"
       ],
-      "this_week": 262,
+      "this_week": 269,
       "last_week": 286,
       "first_seen": "2026-10-19",
       "last_seen": "2026-11-30"
@@ -9752,18 +9765,18 @@
       "source": "untagged",
       "medium": "",
       "campaign": "",
-      "starts": 4258,
-      "completes": 2886,
-      "valid": 2813,
-      "matched": 2813,
-      "new_schools": 598,
-      "second_reports": 219,
-      "redundant": 1981,
+      "starts": 4267,
+      "completes": 2893,
+      "valid": 2820,
+      "matched": 2820,
+      "new_schools": 599,
+      "second_reports": 220,
+      "redundant": 1986,
       "conv_start_complete": 67.8,
       "conv_complete_valid": 97.5,
-      "conv_valid_new": 21.3,
+      "conv_valid_new": 21.2,
       "by_level_new": {
-       "elementary": 450,
+       "elementary": 451,
        "middle": 108,
        "high": 40,
        "other": 0,
@@ -9771,7 +9784,7 @@
       },
       "new_mshs_nces": 96,
       "by_survey": {
-       "educator": 2813
+       "educator": 2820
       },
       "states": [
        "AK",
@@ -9812,7 +9825,7 @@
        "WI",
        "WV"
       ],
-      "this_week": 262,
+      "this_week": 269,
       "last_week": 286,
       "first_seen": "2026-10-19",
       "last_seen": "2026-11-30"
@@ -10950,7 +10963,7 @@
       "week_start": "2026-11-30",
       "partial": true,
       "by_source": {
-       "untagged": 262,
+       "untagged": 269,
        "sis": 0,
        "angela": 3,
        "ietc": 0,
@@ -11098,6 +11111,41 @@
       }
      },
      {
+      "source": "hs_email",
+      "starts": 10,
+      "completes": 2,
+      "valid": 2,
+      "matched": 2,
+      "new_schools": 0,
+      "second_reports": 0,
+      "redundant": 2,
+      "conv_start_complete": 20.0,
+      "conv_complete_valid": 100.0,
+      "conv_valid_new": 0.0,
+      "by_level_new": {
+       "elementary": 0,
+       "middle": 0,
+       "high": 0,
+       "other": 0,
+       "unknown": 0
+      },
+      "new_mshs_nces": 0,
+      "by_survey": {
+       "librarian": 2
+      },
+      "states": [
+       "IL",
+       "MA"
+      ],
+      "this_week": 1,
+      "last_week": 0,
+      "first_seen": "2026-11-02",
+      "last_seen": "2026-11-30",
+      "valid_by_level": {
+       "mshs": 2
+      }
+     },
+     {
       "source": "sis",
       "starts": 7,
       "completes": 1,
@@ -11129,40 +11177,6 @@
       "last_seen": "2026-11-29",
       "valid_by_level": {
        "elementary": 1
-      }
-     },
-     {
-      "source": "hs_email",
-      "starts": 10,
-      "completes": 1,
-      "valid": 1,
-      "matched": 1,
-      "new_schools": 0,
-      "second_reports": 0,
-      "redundant": 1,
-      "conv_start_complete": 10.0,
-      "conv_complete_valid": 100.0,
-      "conv_valid_new": 0.0,
-      "by_level_new": {
-       "elementary": 0,
-       "middle": 0,
-       "high": 0,
-       "other": 0,
-       "unknown": 0
-      },
-      "new_mshs_nces": 0,
-      "by_survey": {
-       "librarian": 1
-      },
-      "states": [
-       "MA"
-      ],
-      "this_week": 0,
-      "last_week": 0,
-      "first_seen": "2026-11-02",
-      "last_seen": "2026-11-30",
-      "valid_by_level": {
-       "mshs": 1
       }
      },
      {
@@ -11345,6 +11359,38 @@
       "last_seen": "2026-11-29"
      },
      {
+      "medium": "email",
+      "starts": 12,
+      "completes": 2,
+      "valid": 2,
+      "matched": 2,
+      "new_schools": 0,
+      "second_reports": 0,
+      "redundant": 2,
+      "conv_start_complete": 16.7,
+      "conv_complete_valid": 100.0,
+      "conv_valid_new": 0.0,
+      "by_level_new": {
+       "elementary": 0,
+       "middle": 0,
+       "high": 0,
+       "other": 0,
+       "unknown": 0
+      },
+      "new_mshs_nces": 0,
+      "by_survey": {
+       "librarian": 2
+      },
+      "states": [
+       "IL",
+       "MA"
+      ],
+      "this_week": 1,
+      "last_week": 0,
+      "first_seen": "2026-11-02",
+      "last_seen": "2026-11-30"
+     },
+     {
       "medium": "web",
       "starts": 7,
       "completes": 2,
@@ -11373,37 +11419,6 @@
       "this_week": 0,
       "last_week": 0,
       "first_seen": "2026-11-10",
-      "last_seen": "2026-11-30"
-     },
-     {
-      "medium": "email",
-      "starts": 12,
-      "completes": 1,
-      "valid": 1,
-      "matched": 1,
-      "new_schools": 0,
-      "second_reports": 0,
-      "redundant": 1,
-      "conv_start_complete": 8.3,
-      "conv_complete_valid": 100.0,
-      "conv_valid_new": 0.0,
-      "by_level_new": {
-       "elementary": 0,
-       "middle": 0,
-       "high": 0,
-       "other": 0,
-       "unknown": 0
-      },
-      "new_mshs_nces": 0,
-      "by_survey": {
-       "librarian": 1
-      },
-      "states": [
-       "MA"
-      ],
-      "this_week": 0,
-      "last_week": 0,
-      "first_seen": "2026-11-02",
       "last_seen": "2026-11-30"
      },
      {
@@ -11529,6 +11544,40 @@
       "last_seen": "2026-11-14"
      },
      {
+      "source": "hs_email",
+      "medium": "email",
+      "campaign": "slj extra helping",
+      "starts": 10,
+      "completes": 2,
+      "valid": 2,
+      "matched": 2,
+      "new_schools": 0,
+      "second_reports": 0,
+      "redundant": 2,
+      "conv_start_complete": 20.0,
+      "conv_complete_valid": 100.0,
+      "conv_valid_new": 0.0,
+      "by_level_new": {
+       "elementary": 0,
+       "middle": 0,
+       "high": 0,
+       "other": 0,
+       "unknown": 0
+      },
+      "new_mshs_nces": 0,
+      "by_survey": {
+       "librarian": 2
+      },
+      "states": [
+       "IL",
+       "MA"
+      ],
+      "this_week": 1,
+      "last_week": 0,
+      "first_seen": "2026-11-02",
+      "last_seen": "2026-11-30"
+     },
+     {
       "source": "sis",
       "medium": "web",
       "campaign": "about-page",
@@ -11593,39 +11642,6 @@
       "last_week": 0,
       "first_seen": "2026-11-07",
       "last_seen": "2026-11-07"
-     },
-     {
-      "source": "hs_email",
-      "medium": "email",
-      "campaign": "slj extra helping",
-      "starts": 10,
-      "completes": 1,
-      "valid": 1,
-      "matched": 1,
-      "new_schools": 0,
-      "second_reports": 0,
-      "redundant": 1,
-      "conv_start_complete": 10.0,
-      "conv_complete_valid": 100.0,
-      "conv_valid_new": 0.0,
-      "by_level_new": {
-       "elementary": 0,
-       "middle": 0,
-       "high": 0,
-       "other": 0,
-       "unknown": 0
-      },
-      "new_mshs_nces": 0,
-      "by_survey": {
-       "librarian": 1
-      },
-      "states": [
-       "MA"
-      ],
-      "this_week": 0,
-      "last_week": 0,
-      "first_seen": "2026-11-02",
-      "last_seen": "2026-11-30"
      },
      {
       "source": "instagram",
@@ -11963,8 +11979,8 @@
        "untagged": 0,
        "slj": 0,
        "instagram": 0,
-       "sis": 0,
        "hs_email": 0,
+       "sis": 0,
        "angela": 0
       },
       "other": 0
@@ -11976,8 +11992,8 @@
        "untagged": 10,
        "slj": 0,
        "instagram": 0,
-       "sis": 0,
        "hs_email": 0,
+       "sis": 0,
        "angela": 0
       },
       "other": 0
@@ -11989,8 +12005,8 @@
        "untagged": 30,
        "slj": 0,
        "instagram": 0,
-       "sis": 0,
        "hs_email": 0,
+       "sis": 0,
        "angela": 0
       },
       "other": 0
@@ -12002,8 +12018,8 @@
        "untagged": 14,
        "slj": 3,
        "instagram": 1,
-       "sis": 0,
        "hs_email": 1,
+       "sis": 0,
        "angela": 0
       },
       "other": 0
@@ -12015,8 +12031,8 @@
        "untagged": 10,
        "slj": 1,
        "instagram": 0,
-       "sis": 0,
        "hs_email": 0,
+       "sis": 0,
        "angela": 0
       },
       "other": 0
@@ -12028,8 +12044,8 @@
        "untagged": 47,
        "slj": 0,
        "instagram": 0,
-       "sis": 1,
        "hs_email": 0,
+       "sis": 1,
        "angela": 0
       },
       "other": 0
@@ -12041,8 +12057,8 @@
        "untagged": 4,
        "slj": 0,
        "instagram": 1,
-       "sis": 0,
        "hs_email": 0,
+       "sis": 0,
        "angela": 0
       },
       "other": 0
@@ -12054,8 +12070,8 @@
        "untagged": 7,
        "slj": 0,
        "instagram": 0,
+       "hs_email": 1,
        "sis": 0,
-       "hs_email": 0,
        "angela": 0
       },
       "other": 0
@@ -12068,13 +12084,13 @@
    "by_source": [
     {
      "source": "instagram",
-     "starts": 397,
-     "completes": 321,
-     "valid": 286,
-     "matched": 286,
+     "starts": 398,
+     "completes": 322,
+     "valid": 287,
+     "matched": 287,
      "new_schools": 59,
      "second_reports": 41,
-     "redundant": 186,
+     "redundant": 187,
      "conv_start_complete": 80.9,
      "conv_complete_valid": 89.1,
      "conv_valid_new": 20.6,
@@ -12087,7 +12103,7 @@
      },
      "new_mshs_nces": 49,
      "by_survey": {
-      "student": 286
+      "student": 287
      },
      "states": [
       "AK",
@@ -12135,12 +12151,12 @@
       "WA",
       "WI"
      ],
-     "this_week": 23,
+     "this_week": 24,
      "last_week": 106,
      "first_seen": "2026-11-07",
      "last_seen": "2026-11-30",
      "valid_by_level": {
-      "mshs": 280,
+      "mshs": 281,
       "other": 4,
       "elementary": 2
      }
@@ -12350,13 +12366,13 @@
    "by_medium": [
     {
      "medium": "paid_social",
-     "starts": 397,
-     "completes": 321,
-     "valid": 286,
-     "matched": 286,
+     "starts": 398,
+     "completes": 322,
+     "valid": 287,
+     "matched": 287,
      "new_schools": 59,
      "second_reports": 41,
-     "redundant": 186,
+     "redundant": 187,
      "conv_start_complete": 80.9,
      "conv_complete_valid": 89.1,
      "conv_valid_new": 20.6,
@@ -12369,7 +12385,7 @@
      },
      "new_mshs_nces": 49,
      "by_survey": {
-      "student": 286
+      "student": 287
      },
      "states": [
       "AK",
@@ -12417,7 +12433,7 @@
       "WA",
       "WI"
      ],
-     "this_week": 23,
+     "this_week": 24,
      "last_week": 106,
      "first_seen": "2026-11-07",
      "last_seen": "2026-11-30"
@@ -12890,16 +12906,16 @@
      "source": "instagram",
      "medium": "paid_social",
      "campaign": "teen_city_rep_a",
-     "starts": 30,
-     "completes": 23,
-     "valid": 22,
-     "matched": 22,
+     "starts": 31,
+     "completes": 24,
+     "valid": 23,
+     "matched": 23,
      "new_schools": 6,
      "second_reports": 7,
-     "redundant": 9,
-     "conv_start_complete": 76.7,
-     "conv_complete_valid": 95.7,
-     "conv_valid_new": 27.3,
+     "redundant": 10,
+     "conv_start_complete": 77.4,
+     "conv_complete_valid": 95.8,
+     "conv_valid_new": 26.1,
      "by_level_new": {
       "elementary": 0,
       "middle": 2,
@@ -12909,13 +12925,14 @@
      },
      "new_mshs_nces": 6,
      "by_survey": {
-      "student": 22
+      "student": 23
      },
      "states": [
       "AK",
       "AZ",
       "CA",
       "GA",
+      "IN",
       "LA",
       "NC",
       "NY",
@@ -12924,7 +12941,7 @@
       "WA",
       "WI"
      ],
-     "this_week": 3,
+     "this_week": 4,
      "last_week": 19,
      "first_seen": "2026-11-25",
      "last_seen": "2026-11-30"
@@ -13732,7 +13749,7 @@
      "week_start": "2026-11-30",
      "partial": true,
      "by_source": {
-      "instagram": 23,
+      "instagram": 24,
       "untagged": 10,
       "angela": 0,
       "sis": 0,
@@ -13746,42 +13763,42 @@
  },
  "funnel": {
   "cycle": {
-   "visits": 21614,
+   "visits": 21645,
    "visits_source": "plausible",
-   "visits_pageviews": 23324,
+   "visits_pageviews": 23360,
    "visits_from": "2026-11-05",
    "visits_to": "2026-11-30",
    "visits_days": 26,
    "window_days": 49,
-   "visits_starts": 3934,
-   "starts": 5786,
-   "completes": 3736,
-   "valid": 3576,
-   "matched": 3556,
-   "new_schools": 750,
-   "second_reports": 302,
+   "visits_starts": 3944,
+   "starts": 5796,
+   "completes": 3745,
+   "valid": 3585,
+   "matched": 3565,
+   "new_schools": 751,
+   "second_reports": 303,
    "new_mshs": 258,
    "new_mshs_nces": 179,
    "conv_visit_start": 18.2,
    "conv_start_complete": 64.6,
    "conv_complete_valid": 95.7,
-   "conv_valid_new": 21.0
+   "conv_valid_new": 20.9
   },
   "last_4w": {
-   "visits": 21614,
+   "visits": 21645,
    "visits_source": "plausible",
-   "visits_pageviews": 23324,
+   "visits_pageviews": 23360,
    "visits_from": "2026-11-05",
    "visits_to": "2026-11-30",
    "visits_days": 26,
    "window_days": 30,
-   "visits_starts": 3934,
-   "starts": 4815,
-   "completes": 2964,
-   "valid": 2847,
-   "matched": 2834,
-   "new_schools": 532,
-   "second_reports": 225,
+   "visits_starts": 3944,
+   "starts": 4825,
+   "completes": 2973,
+   "valid": 2856,
+   "matched": 2843,
+   "new_schools": 533,
+   "second_reports": 226,
    "new_mshs": 204,
    "new_mshs_nces": 131,
    "conv_visit_start": 18.2,
@@ -13921,8 +13938,8 @@
     },
     {
      "date": "2026-11-30",
-     "visitors": 1167,
-     "pageviews": 1360
+     "visitors": 1198,
+     "pageviews": 1396
     }
    ]
   }
@@ -13931,9 +13948,9 @@
   {
    "rule": "avg_daily_responses",
    "at_stake": 0,
-   "stat": "86",
+   "stat": "87",
    "title": "valid reports per day, last 7 days.",
-   "body": "601 valid reports in the last 7 days, down 44% on the 7 days before.",
+   "body": "610 valid reports in the last 7 days, down 44% on the 7 days before.",
    "action": "Data quality",
    "target": "quality"
   },
@@ -13949,7 +13966,7 @@
   {
    "rule": "pace_vs_needed",
    "at_stake": 0,
-   "stat": "+72",
+   "stat": "+73",
    "title": "new schools this week so far.",
    "body": "Last week 53. 4-week average is 114.",
    "action": "Gaps",
@@ -13958,24 +13975,24 @@
  ],
  "partners": [],
  "dq": {
-  "submissions": 5786,
-  "completes": 3736,
-  "valid": 3576,
+  "submissions": 5796,
+  "completes": 3745,
+  "valid": 3585,
   "by_survey": {
    "student": {
-    "submissions": 896,
-    "completes": 650,
-    "valid": 582
+    "submissions": 897,
+    "completes": 651,
+    "valid": 583
    },
    "educator": {
-    "submissions": 4520,
-    "completes": 2950,
-    "valid": 2864
+    "submissions": 4529,
+    "completes": 2957,
+    "valid": 2871
    },
    "librarian": {
     "submissions": 370,
-    "completes": 136,
-    "valid": 130
+    "completes": 137,
+    "valid": 131
    }
   },
   "by_survey_state": {
@@ -14056,9 +14073,9 @@
      "valid": 9
     },
     "Indiana": {
-     "started": 7,
-     "completed": 4,
-     "valid": 4
+     "started": 8,
+     "completed": 5,
+     "valid": 5
     },
     "Iowa": {
      "started": 5,
@@ -14338,9 +14355,9 @@
      "valid": 0
     },
     "Maryland": {
-     "started": 778,
-     "completed": 632,
-     "valid": 629
+     "started": 787,
+     "completed": 639,
+     "valid": 636
     },
     "Massachusetts": {
      "started": 9,
@@ -14551,8 +14568,8 @@
     },
     "Illinois": {
      "started": 5,
-     "completed": 1,
-     "valid": 0
+     "completed": 2,
+     "valid": 1
     },
     "Indiana": {
      "started": 1,
@@ -14702,17 +14719,17 @@
    }
   },
   "excluded": {
-   "unfinished": 2050,
+   "unfinished": 2051,
    "unmatched": 132,
    "ambiguous": 21,
    "speeder": 7
   },
-  "redirected_to_other_survey": 1484,
+  "redirected_to_other_survey": 1485,
   "before_cycle_total": 0,
   "match_rate": 95.9,
   "queue": {
    "size": 153,
-   "oldest_days": 41,
+   "oldest_days": 42,
    "by_type": {
     "unmatched_typed": 132,
     "ambiguous": 21
@@ -14726,8 +14743,8 @@
   "test_list": {
    "listed": 17,
    "matched": 17,
-   "rows_with_id": 7003,
-   "rows": 7302,
+   "rows_with_id": 7016,
+   "rows": 7313,
    "api_keys": {
     "top": [
      "displayedFields",
@@ -14763,14 +14780,14 @@
    "removed": 5841,
    "crosswalked": 475,
    "history_moved": 2,
-   "reports_crosswalked": 17
+   "reports_crosswalked": 18
   },
   "needs_review": 160
  },
  "lists": {
-  "remaining_all.csv": 81437,
-  "stale_elementary.csv": 4245,
-  "stale_all_levels.csv": 4245,
+  "remaining_all.csv": 81436,
+  "stale_elementary.csv": 4244,
+  "stale_all_levels.csv": 4244,
   "one_report.csv": 9589,
   "lagging_states_uncovered.csv": 4618,
   "pending_ambiguous.csv": 30
@@ -15217,14 +15234,14 @@
     "start": "2026-11-30",
     "end": "2026-11-30",
     "days": 1,
-    "n": 231,
-    "ratio": 6.0,
+    "n": 238,
+    "ratio": 6.2,
     "by_survey": {
      "student": 10,
-     "educator": 215,
+     "educator": 222,
      "librarian": 6
     },
-    "tagged_share": 0.9,
+    "tagged_share": 0.8,
     "tags": [
      {
       "name": "angela \u00b7 web \u00b7 site-menu",
@@ -15241,7 +15258,7 @@
     "school": null,
     "district": {
      "name": "Howard County Public Schools",
-     "n": 117
+     "n": 121
     },
     "explained": "district"
    },
@@ -15908,8 +15925,8 @@
    "districts_out": 97
   },
   "MD": {
-   "schools_in": 603,
-   "schools_out": 836,
+   "schools_in": 604,
+   "schools_out": 835,
    "districts_in": 24,
    "districts_out": 2
   },
