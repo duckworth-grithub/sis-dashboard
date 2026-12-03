@@ -336,6 +336,12 @@
   .lever .val { color: var(--study); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .lever input[type=range] { width: 100%; accent-color: var(--study); margin: 6px 0 0; }
   .lever .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .lever .marks { position: relative; height: 9px; margin: 1px 0 0; }
+  .lever .marks i { position: absolute; top: 0; width: 2px; height: 9px; margin-left: -1px; border-radius: 1px; background: var(--chalk); }
+  .lever .markchips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+  .lever .markchips button { border: 0; background: var(--ground); color: var(--slate); border-radius: 999px; padding: 3px 9px; font-size: 11px; line-height: 1.35; text-align: left; }
+  .lever .markchips button b { color: var(--chalk); }
+  .lever .markchips button:hover { background: var(--light); color: var(--ink); }
   .optlist { display: grid; gap: 6px; margin-top: 12px; }
   .optlist button { text-align: left; border: 0; background: var(--ground); color: var(--ink); border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 700; }
   .optlist button small { display: block; font-weight: 400; color: var(--slate); font-size: 12px; margin-top: 1px; }
@@ -472,7 +478,7 @@
   const byCode = {}; d.states.forEach((s) => (byCode[s.st] = s));
 
   // ---- header
-  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["quality", "Data quality"], ["plan", "Plan"]];
+  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["quality", "Data quality"], ["plan", "Emails"]];
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   $("#secMenu").innerHTML = TABS.map(([k, l]) => `<button role="menuitem" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   const secMenu = $("#secMenu"), secPick = $("#secPick");
@@ -1166,11 +1172,11 @@
   let D = null, names = {};
 
   const GOALS = [
-    ["a", "Never reported", "Only schools with no report from any year.", [2]],
-    ["b", "Add schools that reported no change", "They may have changed policy this fall.", [2, 3]],
-    ["c", "Add unclear earlier reports", "Change reported but prior and current match, or status unknown.", [2, 3, 4, 7]],
-    ["d", "Add changes from before 2025-26", "Their policy could have changed again.", [2, 3, 4, 7, 5]],
-    ["e", "Every school without a report this year", "A fresh 2026-27 report from everyone.", [2, 3, 4, 7, 5, 6]],
+    ["a", "Never reported", "Only schools with no report from any year.", [2], "Covered means any report on file, from any year."],
+    ["b", "Add schools that reported no change", "They may have changed policy this fall.", [2, 3], "Covered means a report on file that did not say no change."],
+    ["c", "Add unclear earlier reports", "Change reported but prior and current match, or status unknown.", [2, 3, 4, 7], "Covered means a report on file showing a clear change."],
+    ["d", "Add changes from before 2025-26", "Their policy could have changed again.", [2, 3, 4, 7, 5], "Covered means a change dated 2025-26 or later, or a report this year."],
+    ["e", "Every school without a report this year", "A fresh 2026-27 report from everyone.", [2, 3, 4, 7, 5, 6], "Covered means a report from this school year only."],
   ];
   const BUYS = [
     ["none", "Buy nothing", "Use only the emails already on file."],
@@ -1183,16 +1189,16 @@
                 buy: "thin", thin: 25, share: 60, price: 70, dupes: 1, rFresh: 1.25, bNew: 3, other: 0 };
   let S = Object.assign({}, DEF);
   const LEVERS = {
-    sends:   ["Emails sent to each person", 1, 4, 1, (v) => v + (v === 1 ? " send" : " sends"), "Last year averaged about 2 per contact."],
-    rPrior:  ["Response per email: schools that reported before", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Share of delivered emails that produce a report, first send."],
-    rSilent: ["Response per email: schools that never reported", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "These were emailed before and stayed silent, so start lower."],
-    rWarm:   ["Response per email: past respondents", 0, 15, 0.25, (v) => v.toFixed(2) + "%", "People who took the survey and agreed to be contacted again. Last year's re-contact returned 4%."],
-    decay:   ["Strength of each follow-up", 0, 100, 5, (v) => v + "% of the one before", "In last year's tests the second email was opened half as often."],
-    bOld:    ["Bounce rate, emails on file", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "Last year: 6.4% overall, 13 to 15% on the spring lists."],
+    sends:   ["Emails sent to each person", 1, 4, 1, (v) => v + (v === 1 ? " send" : " sends"), "How many times each person is emailed."],
+    rPrior:  ["Response per email: schools that reported before", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Share of delivered emails that produce a report, on the first send."],
+    rSilent: ["Response per email: schools that never reported", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Emailed before and stayed silent, so start lower. This group\u2019s own rate arrives with the per-recipient history."],
+    rWarm:   ["Response per email: past respondents", 0, 15, 0.25, (v) => v.toFixed(2) + "%", "People who took the survey and agreed to be contacted again."],
+    decay:   ["Strength of each follow-up", 0, 100, 5, (v) => v + "% of the one before", "How well each follow-up works compared with the email before it."],
+    bOld:    ["Bounce rate, emails on file", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "Share of the emails on file that no longer deliver."],
     thin:    ["Too few means under this share of teachers", 5, 100, 5, (v) => v + "%", "A school counts as thin when we hold fewer emails than this share of its teachers."],
-    share:   ["Share of a school's teachers the vendor can supply", 10, 100, 5, (v) => v + "%", "Last year's list held about 54% of teachers."],
-    price:   ["Price per 1,000 contacts", 5, 150, 1, (v) => "$" + v, "New vendor's quote: $70. Last year's vendor: about $8."],
-    rFresh:  ["Response per email: newly bought contacts", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "People we have never emailed."],
+    share:   ["Share of a school's teachers the vendor can supply", 10, 100, 5, (v) => v + "%", "Contacts the vendor has at a school, as a share of its teacher count. Lists include non-teaching staff."],
+    price:   ["Price per 1,000 contacts", 5, 150, 1, (v) => "$" + v, "What the vendor charges."],
+    rFresh:  ["Response per email: newly bought contacts", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "People we have never emailed. Last year every contact was new."],
     bNew:    ["Bounce rate, newly bought", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "A maintained list should bounce less than ours."],
     other:   ["Schools reached another way", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "State partners, ambassadors, ads: share of still-missing schools that report anyway."],
   };
@@ -1201,7 +1207,7 @@
   function lock(msg) {
     root.innerHTML = `<div class="card plan-lock">
       <div class="kicker">Team only</div>
-      <div class="card-title" style="font-size:20px;margin-top:6px">Coverage plan</div>
+      <div class="card-title" style="font-size:20px;margin-top:6px">Email marketing plan</div>
       <p class="pd" style="margin-top:8px">This tab holds internal planning numbers: emails on file, what to buy and what it would cost. Enter the team passphrase to open it.</p>
       <form id="planForm" autocomplete="off">
         <input type="password" id="planPass" placeholder="Passphrase" aria-label="Passphrase" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -1263,11 +1269,11 @@
   }
 
   // ---- unlocked view
-  function leverHTML(k) { const L = LEVERS[k]; return `<div class="lever"><div class="top"><span>${L[0]}</span><span class="val" id="pv-${k}"></span></div><input type="range" data-k="${k}" min="${L[1]}" max="${L[2]}" step="${L[3]}" aria-label="${esc(L[0])}"><div class="hint">${L[5]}</div></div>`; }
+  function leverHTML(k) { const L = LEVERS[k]; return `<div class="lever"><div class="top"><span>${L[0]}</span><span class="val" id="pv-${k}"></span></div><input type="range" data-k="${k}" min="${L[1]}" max="${L[2]}" step="${L[3]}" aria-label="${esc(L[0])}"><div class="marks" id="pm-${k}"></div><div class="hint">${L[5]}</div><div class="markchips" id="pc-${k}"></div></div>`; }
   function render() {
     const ly = (D.notes || {}).last_year || {};
     root.innerHTML = `
-      <div class="plan-head"><div><h2 class="ph">Coverage plan</h2><p class="pd">Move the levers to see how emailing and buying change national coverage. Middle and high schools only. Data as of ${esc(D.as_of)}.</p></div>
+      <div class="plan-head"><div><h2 class="ph">Email marketing plan</h2><p class="pd">Move the levers to see how emailing and buying change national coverage. Middle and high schools only. Data as of ${esc(D.as_of)}.</p></div>
         <div style="display:flex;gap:8px;margin-bottom:8px"><button class="pill" id="planReset">Reset levers</button><button class="pill" id="planLock">Lock</button></div></div>
       <div class="grid4 plan-kpi">
         <div class="card"><div class="card-title">Projected coverage</div><div class="stat40" id="pk-cov" style="margin-top:10px"></div><div class="was" id="pk-cov-was"></div></div>
@@ -1300,13 +1306,19 @@
             <tr><td>Bounced</td><td class="num">${ly.bounce_pct}%</td></tr>
             <tr><td>Started the survey, per email</td><td class="num">${ly.start_pct}%</td></tr>
             <tr><td>Finished, per email</td><td class="num">${ly.finish_pct}%</td></tr></tbody></table></div>
-          <div class="sec-note" style="margin-top:10px">How the projection works: each delivered email is one chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds. The response rates are starting assumptions until last year's per-recipient history is loaded.</div></div>
+          <div class="sec-note" style="margin-top:10px">The small marks under each slider show what the data says so far. Select one to move the slider there. How the projection works: each delivered email is one chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds. The response rates are starting assumptions until last year's per-recipient history is loaded.</div></div>
       </div>
       <details class="card" style="margin-top:16px"><summary style="margin-top:0;font-weight:700;color:var(--ink);font-size:16px">By state</summary>
         <div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>State</th><th class="num">Eligible</th><th class="num">Have the report now</th><th class="num">Expected new</th><th class="num">Projected</th><th class="num">Purchase cost</th></tr></thead><tbody id="planStates"></tbody></table></div></details>`;
     root.querySelectorAll("input[type=range]").forEach((el) => { el.value = S[el.dataset.k]; el.addEventListener("input", () => { S[el.dataset.k] = +el.value; update(); }); });
     [["optGoal", "goal"], ["optBuy", "buy"], ["optOnfile", "onfile"], ["optDupes", "dupes"]].forEach(([id, k]) => document.getElementById(id).addEventListener("click", (e) => {
       const b = e.target.closest("button[data-v]"); if (!b) return; S[k] = (k === "goal" || k === "buy") ? b.dataset.v : +b.dataset.v; update(); }));
+    const marks = (D.notes || {}).marks || {}, unit = (k, v) => k === "price" ? "$" + v : k === "sends" ? String(v) : v + "%";
+    for (const k in marks) { if (!LEVERS[k]) continue; const L = LEVERS[k], ms = marks[k].filter((m) => m[0] >= L[1] && m[0] <= L[2]);
+      document.getElementById("pm-" + k).innerHTML = ms.map((m) => `<i style="left:calc(8px + (100% - 16px) * ${(m[0] - L[1]) / (L[2] - L[1])})" title="${esc(unit(k, m[0]) + " " + m[1])}"></i>`).join("");
+      document.getElementById("pc-" + k).innerHTML = ms.map((m) => `<button data-k="${k}" data-v="${m[0]}" title="Set the slider to this"><b>${esc(unit(k, m[0]))}</b> ${esc(m[1])}</button>`).join(""); }
+    root.addEventListener("click", (e) => { const b = e.target.closest(".markchips button"); if (!b) return; const k = b.dataset.k, L = LEVERS[k], el = root.querySelector(`input[data-k="${k}"]`);
+      el.value = Math.min(L[2], Math.max(L[1], Math.round(+b.dataset.v / L[3]) * L[3])); S[k] = +el.value; update(); });
     document.getElementById("planReset").addEventListener("click", () => { S = Object.assign({}, DEF); root.querySelectorAll("input[type=range]").forEach((el) => (el.value = S[el.dataset.k])); update(); });
     document.getElementById("planLock").addEventListener("click", () => { try { sessionStorage.removeItem(KEY); } catch (x) {} D = null; lock(); });
     update();
@@ -1315,7 +1327,7 @@
     const $ = (id) => document.getElementById(id), { T, st, gr } = compute(), pc = (x) => (100 * x / T.elig).toFixed(1) + "%";
     for (const k in LEVERS) $("pv-" + k).textContent = LEVERS[k][4](S[k]);
     [["optGoal", "goal"], ["optBuy", "buy"], ["optOnfile", "onfile"], ["optDupes", "dupes"]].forEach(([id, k]) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(S[k])))));
-    $("pk-cov").textContent = pc(T.done + T.gain); $("pk-cov-was").textContent = `from ${pc(T.done)} today, by this definition`;
+    $("pk-cov").textContent = pc(T.done + T.gain); $("pk-cov-was").textContent = `from ${pc(T.done)} today. ${GOALS.find((g) => g[0] === S.goal)[4]}`;
     $("pk-new").textContent = "+" + fmt(T.gain); $("pk-new-was").textContent = `of ${fmt(T.need)} that still need a report`;
     $("pk-cost").textContent = money(T.cost); $("pk-cost-was").textContent = T.bought ? `${fmt(T.bought)} contacts at ${fmt(T.schoolsBought)} schools, ${fmt(T.newc)} of them new to us` : "Nothing bought";
     $("pk-cps").textContent = T.buy >= 0.5 ? money(T.cost / T.buy) : "—"; $("pk-cps-was").textContent = T.buy >= 0.5 ? `${fmt(T.buy)} schools gained from the purchase` : "No schools gained by buying";
