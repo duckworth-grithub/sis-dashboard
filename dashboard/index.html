@@ -472,7 +472,7 @@
   const byCode = {}; d.states.forEach((s) => (byCode[s.st] = s));
 
   // ---- header
-  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["quality", "Data quality"], ["plan", "Plan"]];
+  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["quality", "Data quality"], ["plan", "Emails"]];
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   $("#secMenu").innerHTML = TABS.map(([k, l]) => `<button role="menuitem" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   const secMenu = $("#secMenu"), secPick = $("#secPick");
@@ -1201,7 +1201,7 @@
   function lock(msg) {
     root.innerHTML = `<div class="card plan-lock">
       <div class="kicker">Team only</div>
-      <div class="card-title" style="font-size:20px;margin-top:6px">Coverage plan</div>
+      <div class="card-title" style="font-size:20px;margin-top:6px">Email marketing plan</div>
       <p class="pd" style="margin-top:8px">This tab holds internal planning numbers: emails on file, what to buy and what it would cost. Enter the team passphrase to open it.</p>
       <form id="planForm" autocomplete="off">
         <input type="password" id="planPass" placeholder="Passphrase" aria-label="Passphrase" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -1267,7 +1267,7 @@
   function render() {
     const ly = (D.notes || {}).last_year || {};
     root.innerHTML = `
-      <div class="plan-head"><div><h2 class="ph">Coverage plan</h2><p class="pd">Move the levers to see how emailing and buying change national coverage. Middle and high schools only. Data as of ${esc(D.as_of)}.</p></div>
+      <div class="plan-head"><div><h2 class="ph">Email marketing plan</h2><p class="pd">Move the levers to see how emailing and buying change national coverage. Middle and high schools only. Data as of ${esc(D.as_of)}.</p></div>
         <div style="display:flex;gap:8px;margin-bottom:8px"><button class="pill" id="planReset">Reset levers</button><button class="pill" id="planLock">Lock</button></div></div>
       <div class="grid4 plan-kpi">
         <div class="card"><div class="card-title">Projected coverage</div><div class="stat40" id="pk-cov" style="margin-top:10px"></div><div class="was" id="pk-cov-was"></div></div>
