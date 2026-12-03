@@ -1304,8 +1304,10 @@
             <tr><td>Contacts bought</td><td class="num">${fmt(ly.contacts || 0)} for ${money(ly.paid_usd || 0)}</td></tr>
             <tr><td>Emails sent</td><td class="num">${fmt(ly.emails_sent || 0)} in ${fmt(ly.sends || 0)} sends</td></tr>
             <tr><td>Bounced</td><td class="num">${ly.bounce_pct}%</td></tr>
-            <tr><td>Started the survey, per email</td><td class="num">${ly.start_pct}%</td></tr>
-            <tr><td>Finished, per email</td><td class="num">${ly.finish_pct}%</td></tr></tbody></table></div>
+            <tr><td>Responses at schools we emailed</td><td class="num">${fmt(ly.responses_at_emailed_schools || 0)}</td></tr>
+            <tr><td>That is, per contact we held</td><td class="num">${ly.resp_per_contact_pct}%</td></tr>
+            <tr><td>Responses at schools where we held no one</td><td class="num">${fmt(ly.responses_elsewhere || 0)}</td></tr></tbody></table></div>
+          <div class="sec-note" style="margin-top:10px">Last year's emails carried no reliable response tracking, so response is measured from the survey data: every 2025-26 response at a school where we held emails, divided by the emails held there. Some of those responses arrived another way, so ${ly.resp_per_contact_pct}% per contact is an upper limit. Spread over about two emails each, it equals about ${ly.first_send_equiv_pct}% on a first send.</div>
           <div class="sec-note" style="margin-top:10px">The small marks under each slider show what the data says so far. Select one to move the slider there. How the projection works: each delivered email is one chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds. The response rates are starting assumptions until last year's per-recipient history is loaded.</div></div>
       </div>
       <details class="card" style="margin-top:16px"><summary style="margin-top:0;font-weight:700;color:var(--ink);font-size:16px">By state</summary>
