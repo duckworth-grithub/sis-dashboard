@@ -323,6 +323,32 @@
   details summary { cursor: pointer; color: var(--slate); font-size: 13px; margin-top: 10px; }
   h2.ph { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 28px 0 4px; }
   p.pd { margin: 0 0 8px; color: var(--slate); }
+  /* ---- Plan tab (locked; data arrives encrypted) */
+  .plan-lock { max-width: 480px; margin: 48px auto 24px; }
+  .plan-lock input { width: 100%; font: inherit; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--axis); margin-top: 14px; background: #FFFFFF; color: var(--ink); }
+  .plan-lock input:focus { outline: 2px solid var(--study); outline-offset: 1px; }
+  .plan-lock .err { color: #B3402F; font-size: 13px; font-weight: 700; margin-top: 10px; min-height: 18px; }
+  .plan-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+  .plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+  @media (max-width: 1180px) { .plan-grid { grid-template-columns: minmax(0, 1fr); } }
+  .lever { margin-top: 16px; }
+  .lever .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; font-weight: 700; }
+  .lever .val { color: var(--study); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lever input[type=range] { width: 100%; accent-color: var(--study); margin: 6px 0 0; }
+  .lever .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .optlist { display: grid; gap: 6px; margin-top: 12px; }
+  .optlist button { text-align: left; border: 0; background: var(--ground); color: var(--ink); border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 700; }
+  .optlist button small { display: block; font-weight: 400; color: var(--slate); font-size: 12px; margin-top: 1px; }
+  .optlist button[aria-pressed="true"] { background: var(--chalk); color: #FFFFFF; }
+  .optlist button[aria-pressed="true"] small { color: var(--light); }
+  .plan-sub { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 20px; }
+  .planbar { display: flex; height: 28px; border-radius: 14px; overflow: hidden; background: var(--track); margin-top: 14px; }
+  .planbar i { display: block; height: 100%; min-width: 0; }
+  .plan-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 12px; color: var(--slate); margin-top: 10px; }
+  .plan-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .plan-kpi .stat40 { font-variant-numeric: tabular-nums; }
+  .plan-kpi .was { font-size: 13px; color: var(--slate); margin-top: 6px; }
+  body:has(#page-plan.on) .stan.float { display: none; }   /* the floating mascot would cover the numbers on a phone */
 </style>
 </head>
 <body>
@@ -417,6 +443,8 @@
   </div>
 
 
+  <div class="page" id="page-plan"><div id="planRoot"></div></div>
+
   <footer class="foot" id="foot"></footer>
   <div class="stan float" id="stanFloat" role="button" aria-label="Stan's message"></div>
 </main>
@@ -444,7 +472,7 @@
   const byCode = {}; d.states.forEach((s) => (byCode[s.st] = s));
 
   // ---- header
-  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["quality", "Data quality"]];
+  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["quality", "Data quality"], ["plan", "Plan"]];
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   $("#secMenu").innerHTML = TABS.map(([k, l]) => `<button role="menuitem" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   const secMenu = $("#secMenu"), secPick = $("#secPick");
@@ -1126,5 +1154,188 @@
   if (location.hash.length > 1) go(location.hash.slice(1));
 })();
 </script>
+<script>
+/* ---- Plan tab. The planning numbers are published only as an encrypted file (assets/plan.enc.json).
+   The passphrase decrypts it in this browser; nothing is sent anywhere. Scope: eligible middle and high schools. */
+(function () {
+  const root = document.getElementById("planRoot"); if (!root) return;
+  const fmt = (n) => Math.round(n).toLocaleString("en-US");
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const KEY = "sisPlanPass";
+  let D = null, names = {};
+
+  const GOALS = [
+    ["a", "Never reported", "Only schools with no report from any year.", [2]],
+    ["b", "Add schools that reported no change", "They may have changed policy this fall.", [2, 3]],
+    ["c", "Add unclear earlier reports", "Change reported but prior and current match, or status unknown.", [2, 3, 4, 7]],
+    ["d", "Add changes from before 2025-26", "Their policy could have changed again.", [2, 3, 4, 7, 5]],
+    ["e", "Every school without a report this year", "A fresh 2026-27 report from everyone.", [2, 3, 4, 7, 5, 6]],
+  ];
+  const BUYS = [
+    ["none", "Buy nothing", "Use only the emails already on file."],
+    ["zero", "Schools where we hold no emails", ""],
+    ["thin", "Schools with no emails or too few", "Too few is set by the slider below."],
+    ["need", "Every school that still needs a report", ""],
+    ["all", "Every eligible school", "Includes schools that already have the report we need."],
+  ];
+  const DEF = { goal: "a", onfile: 1, sends: 2, rPrior: 1.5, rSilent: 0.75, rWarm: 4, decay: 50, bOld: 8,
+                buy: "thin", thin: 25, share: 60, price: 70, dupes: 1, rFresh: 1.25, bNew: 3, other: 0 };
+  let S = Object.assign({}, DEF);
+  const LEVERS = {
+    sends:   ["Emails sent to each person", 1, 4, 1, (v) => v + (v === 1 ? " send" : " sends"), "Last year averaged about 2 per contact."],
+    rPrior:  ["Response per email: schools that reported before", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Share of delivered emails that produce a report, first send."],
+    rSilent: ["Response per email: schools that never reported", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "These were emailed before and stayed silent, so start lower."],
+    rWarm:   ["Response per email: past respondents", 0, 15, 0.25, (v) => v.toFixed(2) + "%", "People who took the survey and agreed to be contacted again. Last year's re-contact returned 4%."],
+    decay:   ["Strength of each follow-up", 0, 100, 5, (v) => v + "% of the one before", "In last year's tests the second email was opened half as often."],
+    bOld:    ["Bounce rate, emails on file", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "Last year: 6.4% overall, 13 to 15% on the spring lists."],
+    thin:    ["Too few means under this share of teachers", 5, 100, 5, (v) => v + "%", "A school counts as thin when we hold fewer emails than this share of its teachers."],
+    share:   ["Share of a school's teachers the vendor can supply", 10, 100, 5, (v) => v + "%", "Last year's list held about 54% of teachers."],
+    price:   ["Price per 1,000 contacts", 5, 150, 1, (v) => "$" + v, "New vendor's quote: $70. Last year's vendor: about $8."],
+    rFresh:  ["Response per email: newly bought contacts", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "People we have never emailed."],
+    bNew:    ["Bounce rate, newly bought", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "A maintained list should bounce less than ours."],
+    other:   ["Schools reached another way", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "State partners, ambassadors, ads: share of still-missing schools that report anyway."],
+  };
+
+  // ---- lock screen
+  function lock(msg) {
+    root.innerHTML = `<div class="card plan-lock">
+      <div class="kicker">Team only</div>
+      <div class="card-title" style="font-size:20px;margin-top:6px">Coverage plan</div>
+      <p class="pd" style="margin-top:8px">This tab holds internal planning numbers: emails on file, what to buy and what it would cost. Enter the team passphrase to open it.</p>
+      <form id="planForm" autocomplete="off">
+        <input type="password" id="planPass" placeholder="Passphrase" aria-label="Passphrase" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="err" id="planErr" role="alert">${esc(msg || "")}</div>
+        <button class="pill primary" type="submit" id="planGo">Unlock</button>
+      </form></div>`;
+    document.getElementById("planForm").addEventListener("submit", async (e) => {
+      e.preventDefault(); const p = document.getElementById("planPass").value.trim(); if (!p) return;
+      const b = document.getElementById("planGo"); b.disabled = true; b.textContent = "Unlocking…";
+      const r = await openPlan(p);
+      if (r !== true) { b.disabled = false; b.textContent = "Unlock"; document.getElementById("planErr").textContent = r; }
+    });
+  }
+  async function openPlan(pass) {
+    let e;
+    try { e = await (await fetch("./assets/plan.enc.json", { cache: "no-store" })).json(); }
+    catch (x) { return "The planning data has not been published yet."; }
+    if (!(window.crypto && crypto.subtle)) return "This browser cannot decrypt the plan. Open the page over https.";
+    try {
+      const b = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+      const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass.normalize("NFKC")), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b(e.salt), iterations: e.iter, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      let buf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b(e.iv) }, key, b(e.ct));
+      if (e.gzip) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      D = JSON.parse(new TextDecoder().decode(buf));
+    } catch (x) { return "That passphrase did not open the plan."; }
+    try { sessionStorage.setItem(KEY, pass); } catch (x) {}
+    try { (await (await fetch("./coverage-data.json")).json()).states.forEach((s) => (names[s.st] = s.state)); } catch (x) {}
+    render(); return true;
+  }
+
+  // ---- the model
+  function q(r, sends, decay) { let miss = 1; for (let k = 0; k < sends; k++) miss *= 1 - Math.min(1, r * Math.pow(decay, k)); return 1 - miss; }
+  function compute() {
+    const goal = new Set(GOALS.find((g) => g[0] === S.goal)[3]);
+    const dec = S.decay / 100, lnWarm = Math.log(1 - q(S.rWarm / 100, S.sends, dec)), lnPrior = Math.log(1 - q(S.rPrior / 100, S.sends, dec)),
+          lnSilent = Math.log(1 - q(S.rSilent / 100, S.sends, dec)), lnFresh = Math.log(1 - q(S.rFresh / 100, S.sends, dec));
+    const dOld = 1 - S.bOld / 100, dNew = 1 - S.bNew / 100, share = S.share / 100, thin = S.thin / 100, other = S.other / 100;
+    const n = D.g.length, nS = D.states.length;
+    const T = { elig: n, done: 0, need: 0, free: 0, buy: 0, other: 0, cost: 0, bought: 0, newc: 0, schoolsBought: 0, emailed: 0 };
+    const st = Array.from({ length: nS }, () => ({ elig: 0, done: 0, gain: 0, cost: 0 }));
+    const gr = {}; for (const k in D.groups) gr[k] = { n: 0, c: 0, gain: 0, need: goal.has(+k) };
+    for (let i = 0; i < n; i++) {
+      const g = D.g[i], c = D.c[i], f = D.f[i], s = st[D.s[i]], G = gr[g]; s.elig++; G.n++; G.c += c;
+      const isNeed = goal.has(g);
+      const buys = S.buy === "all" || (isNeed && (S.buy === "need" || (S.buy === "zero" && c === 0) || (S.buy === "thin" && c < thin * f)));
+      let nw = 0;
+      if (buys) { const vend = Math.round(share * f); nw = Math.max(0, vend - c); const paid = S.dupes ? vend : nw; T.cost += paid * S.price / 1000; s.cost += paid * S.price / 1000; T.bought += paid; T.newc += nw; T.schoolsBought++; }
+      if (!isNeed) { T.done++; s.done++; continue; }
+      T.need++;
+      let ln = 0;
+      if (S.onfile && c > 0) { const w = Math.min(D.w[i], c); ln = w * dOld * lnWarm + (c - w) * dOld * (g === 2 ? lnSilent : lnPrior); T.emailed += c; }
+      const pFree = 1 - Math.exp(ln);
+      const pBuy = 1 - Math.exp(ln + nw * dNew * lnFresh);
+      const pAll = 1 - (1 - pBuy) * (1 - other);
+      T.free += pFree; T.buy += pBuy - pFree; T.other += pAll - pBuy; s.gain += pAll; G.gain += pAll;
+    }
+    T.gain = T.free + T.buy + T.other; return { T, st, gr };
+  }
+
+  // ---- unlocked view
+  function leverHTML(k) { const L = LEVERS[k]; return `<div class="lever"><div class="top"><span>${L[0]}</span><span class="val" id="pv-${k}"></span></div><input type="range" data-k="${k}" min="${L[1]}" max="${L[2]}" step="${L[3]}" aria-label="${esc(L[0])}"><div class="hint">${L[5]}</div></div>`; }
+  function render() {
+    const ly = (D.notes || {}).last_year || {};
+    root.innerHTML = `
+      <div class="plan-head"><div><h2 class="ph">Coverage plan</h2><p class="pd">Move the levers to see how emailing and buying change national coverage. Middle and high schools only. Data as of ${esc(D.as_of)}.</p></div>
+        <div style="display:flex;gap:8px;margin-bottom:8px"><button class="pill" id="planReset">Reset levers</button><button class="pill" id="planLock">Lock</button></div></div>
+      <div class="grid4 plan-kpi">
+        <div class="card"><div class="card-title">Projected coverage</div><div class="stat40" id="pk-cov" style="margin-top:10px"></div><div class="was" id="pk-cov-was"></div></div>
+        <div class="card"><div class="card-title">New schools</div><div class="stat40" id="pk-new" style="margin-top:10px"></div><div class="was" id="pk-new-was"></div></div>
+        <div class="card"><div class="card-title">Purchase cost</div><div class="stat40" id="pk-cost" style="margin-top:10px"></div><div class="was" id="pk-cost-was"></div></div>
+        <div class="card"><div class="card-title">Cost per school gained</div><div class="stat40" id="pk-cps" style="margin-top:10px"></div><div class="was" id="pk-cps-was"></div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><div class="card-title">Where the <span id="pb-elig"></span> eligible schools end up</div>
+        <div class="planbar" id="planBar"></div><div class="plan-legend" id="planLegend"></div></div>
+      <div class="plan-grid">
+        <div class="card"><div class="card-title">1. Which schools need a report</div><div class="sec-note" style="margin-top:4px">This sets the goal. Everything else is counted against it.</div>
+          <div class="optlist" id="optGoal">${GOALS.map((g) => `<button data-v="${g[0]}">${g[1]}<small>${g[2]}</small></button>`).join("")}</div>
+          <div class="plan-sub">Other outreach</div>${leverHTML("other")}</div>
+        <div class="card"><div class="card-title">2. Emails we already hold</div><div class="sec-note" style="margin-top:4px">Free to send. <span id="pe-held"></span></div>
+          <div class="optlist" id="optOnfile"><button data-v="1">Email everyone on file at those schools</button><button data-v="0">Do not email the lists we hold</button></div>
+          ${["sends", "rPrior", "rSilent", "rWarm", "decay", "bOld"].map(leverHTML).join("")}</div>
+        <div class="card"><div class="card-title">3. Emails to buy</div><div class="sec-note" style="margin-top:4px" id="pe-buy"></div>
+          <div class="optlist" id="optBuy">${BUYS.map((b) => `<button data-v="${b[0]}">${b[1]}${b[2] ? `<small>${b[2]}</small>` : ""}</button>`).join("")}</div>
+          ${["thin", "share", "price"].map(leverHTML).join("")}
+          <div class="optlist" id="optDupes"><button data-v="1">Pay for every contact at a school<small>The vendor cannot remove people we already hold.</small></button><button data-v="0">Pay only for new contacts<small>If the vendor can suppress our list.</small></button></div>
+          ${["rFresh", "bNew"].map(leverHTML).join("")}</div>
+      </div>
+      <div class="grid2 eq">
+        <div class="card"><div class="card-title">By school group</div><div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Group</th><th class="num">Schools</th><th class="num">Emails held</th><th class="num">Expected new reports</th></tr></thead><tbody id="planGroups"></tbody></table></div>
+          <div class="sec-note" style="margin-top:10px">Groups outside the goal show a dash. ${esc((D.notes || {}).this_year_as_of || "")}. Change status: ${esc((D.notes || {}).classification || "")}.</div></div>
+        <div class="card"><div class="card-title">Last year, for reference</div>
+          <div class="tablewrap"><table style="margin-top:10px"><tbody>
+            <tr><td>Contacts bought</td><td class="num">${fmt(ly.contacts || 0)} for ${money(ly.paid_usd || 0)}</td></tr>
+            <tr><td>Emails sent</td><td class="num">${fmt(ly.emails_sent || 0)} in ${fmt(ly.sends || 0)} sends</td></tr>
+            <tr><td>Bounced</td><td class="num">${ly.bounce_pct}%</td></tr>
+            <tr><td>Started the survey, per email</td><td class="num">${ly.start_pct}%</td></tr>
+            <tr><td>Finished, per email</td><td class="num">${ly.finish_pct}%</td></tr></tbody></table></div>
+          <div class="sec-note" style="margin-top:10px">How the projection works: each delivered email is one chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds. The response rates are starting assumptions until last year's per-recipient history is loaded.</div></div>
+      </div>
+      <details class="card" style="margin-top:16px"><summary style="margin-top:0;font-weight:700;color:var(--ink);font-size:16px">By state</summary>
+        <div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>State</th><th class="num">Eligible</th><th class="num">Have the report now</th><th class="num">Expected new</th><th class="num">Projected</th><th class="num">Purchase cost</th></tr></thead><tbody id="planStates"></tbody></table></div></details>`;
+    root.querySelectorAll("input[type=range]").forEach((el) => { el.value = S[el.dataset.k]; el.addEventListener("input", () => { S[el.dataset.k] = +el.value; update(); }); });
+    [["optGoal", "goal"], ["optBuy", "buy"], ["optOnfile", "onfile"], ["optDupes", "dupes"]].forEach(([id, k]) => document.getElementById(id).addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-v]"); if (!b) return; S[k] = (k === "goal" || k === "buy") ? b.dataset.v : +b.dataset.v; update(); }));
+    document.getElementById("planReset").addEventListener("click", () => { S = Object.assign({}, DEF); root.querySelectorAll("input[type=range]").forEach((el) => (el.value = S[el.dataset.k])); update(); });
+    document.getElementById("planLock").addEventListener("click", () => { try { sessionStorage.removeItem(KEY); } catch (x) {} D = null; lock(); });
+    update();
+  }
+  function update() {
+    const $ = (id) => document.getElementById(id), { T, st, gr } = compute(), pc = (x) => (100 * x / T.elig).toFixed(1) + "%";
+    for (const k in LEVERS) $("pv-" + k).textContent = LEVERS[k][4](S[k]);
+    [["optGoal", "goal"], ["optBuy", "buy"], ["optOnfile", "onfile"], ["optDupes", "dupes"]].forEach(([id, k]) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(S[k])))));
+    $("pk-cov").textContent = pc(T.done + T.gain); $("pk-cov-was").textContent = `from ${pc(T.done)} today, by this definition`;
+    $("pk-new").textContent = "+" + fmt(T.gain); $("pk-new-was").textContent = `of ${fmt(T.need)} that still need a report`;
+    $("pk-cost").textContent = money(T.cost); $("pk-cost-was").textContent = T.bought ? `${fmt(T.bought)} contacts at ${fmt(T.schoolsBought)} schools, ${fmt(T.newc)} of them new to us` : "Nothing bought";
+    $("pk-cps").textContent = T.buy >= 0.5 ? money(T.cost / T.buy) : "—"; $("pk-cps-was").textContent = T.buy >= 0.5 ? `${fmt(T.buy)} schools gained from the purchase` : "No schools gained by buying";
+    $("pb-elig").textContent = fmt(T.elig);
+    const seg = [["Have the report now", T.done, "#1E4034"], ["Gained from emails on file", T.free, "#2C7A4B"], ["Gained from bought emails", T.buy, "#8FC49B"], ["Gained another way", T.other, "#C3E5CB"], ["Still missing", T.need - T.gain, "#DADADA"]];
+    $("planBar").innerHTML = seg.map(([l, v, col]) => `<i style="width:${100 * v / T.elig}%;background:${col}" title="${esc(l)}: ${fmt(v)}"></i>`).join("");
+    $("planLegend").innerHTML = seg.filter(([, v]) => v >= 0.5).map(([l, v, col]) => `<span><i style="background:${col}"></i>${l}: <b>${fmt(v)}</b> (${pc(v)})</span>`).join("");
+    $("pe-held").textContent = `${fmt(T.emailed)} emails at schools in the goal.`;
+    $("pe-buy").textContent = S.buy === "none" ? "No purchase in this scenario." : `${fmt(T.schoolsBought)} schools in this purchase.`;
+    $("planGroups").innerHTML = Object.keys(D.groups).map((k) => `<tr><td>${esc(D.groups[k])}</td><td class="num">${fmt(gr[k].n)}</td><td class="num">${fmt(gr[k].c)}</td><td class="num">${gr[k].need ? "+" + fmt(gr[k].gain) : "—"}</td></tr>`).join("");
+    $("planStates").innerHTML = st.map((s, i) => Object.assign({ st: D.states[i] }, s)).sort((a, b) => b.gain - a.gain).map((s) =>
+      `<tr><td>${esc(names[s.st] || s.st)}</td><td class="num">${fmt(s.elig)}</td><td class="num">${fmt(s.done)}</td><td class="num">+${fmt(s.gain)}</td><td class="num">${(100 * (s.done + s.gain) / s.elig).toFixed(1)}%</td><td class="num">${money(s.cost)}</td></tr>`).join("");
+  }
+
+  // ---- start: reopen automatically within the same browser tab, else show the lock
+  lock();
+  let saved = null; try { saved = sessionStorage.getItem(KEY); } catch (x) {}
+  if (saved) openPlan(saved).then((r) => { if (r !== true) { try { sessionStorage.removeItem(KEY); } catch (x) {} } });
+})();
+</script>
+
 </body>
 </html>
