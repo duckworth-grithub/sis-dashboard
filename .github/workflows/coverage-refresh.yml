@@ -49,15 +49,9 @@ jobs:
             echo "No QUALTRICS_TOKEN yet: publishing the earlier waves only"
             python3 coverage_export.py --allow-empty --out out --publish-dir docs
           fi
-      - name: Save the review queue as a private run artifact (repo members only; never published to the page)
-        uses: actions/upload-artifact@v4
-        with:
-          name: review-queue
-          path: |
-            out/queue/unmatched.csv
-            out/lists/pending_ambiguous.csv
-          if-no-files-found: ignore
-          retention-days: 30
+      # The review queue (out/queue/unmatched.csv, out/lists/pending_ambiguous.csv) is NOT saved as a run artifact.
+      # In a public repository any signed-in GitHub account can download run artifacts, and the queue holds
+      # response ids and typed school names. Build it locally instead: coverage_export.py --from-csv ... --out out
       - name: Commit the published dashboard (page, aggregates, school rosters; never the response file)
         run: |
           git config user.name "coverage-bot"
