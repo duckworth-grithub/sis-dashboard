@@ -1187,7 +1187,7 @@
     ["all", "Every eligible school", "Includes schools that already have the report we need."],
   ];
   const DEF = { goal: "a", onfile: 1, sends: 2, rPrior: 4.1, rSilent: 1.4, rWarm: 4, decay: 78, crowd: 0.74, bOld: 8,
-                buy: "thin", thin: 25, share: 60, price: 70, dupes: 1, rFresh: 2.4, bNew: 3, other: 0 };
+                buy: "thin", thin: 25, share: 95, price: 70, dupes: 1, rFresh: 2.4, bNew: 3, other: 0 };
   let S = Object.assign({}, DEF);
   const LEVERS = {
     sends:   ["Emails sent to each person", 1, 4, 1, (v) => v + (v === 1 ? " send" : " sends"), "How many times each person is emailed."],
@@ -1316,7 +1316,7 @@
             <tr><td>Responses at schools we emailed</td><td class="num">${fmt(ly.responses_at_emailed_schools || 0)}</td></tr>
             <tr><td>That is, per contact we held</td><td class="num">${ly.resp_per_contact_pct}%</td></tr>
             <tr><td>Responses at schools where we held no one</td><td class="num">${fmt(ly.responses_elsewhere || 0)}</td></tr>
-            ${D.notes.vendor ? `<tr><td>New vendor: emails at public schools with grades 6 to 12</td><td class="num">${fmt(D.notes.vendor.emails)} at ${fmt(D.notes.vendor.schools)} schools</td></tr><tr><td>New vendor: list price for all of them</td><td class="num">${money(D.notes.vendor.list_price_usd)}</td></tr>` : ""}
+            ${D.notes.vendor ? `<tr><td>New vendor: emails at public schools with grades 6 to 12</td><td class="num">${fmt(D.notes.vendor.emails)} at ${fmt(D.notes.vendor.schools)} schools</td></tr><tr><td>New vendor: list price for all of them</td><td class="num">${money(D.notes.vendor.list_price_usd)}</td></tr>${D.notes.vendor.target_emails ? `<tr><td>New vendor at our ${fmt(D.notes.vendor.target_schools)} target schools</td><td class="num">${fmt(D.notes.vendor.target_emails)} emails at ${fmt(D.notes.vendor.target_matched)} of them</td></tr><tr><td>That purchase: list price, and at $70 per 1,000</td><td class="num">${money(D.notes.vendor.target_list_price_usd)} / ${money(D.notes.vendor.target_emails * 0.07)}</td></tr>` : ""}` : ""}
             <tr><td>Emails on file never sent to</td><td class="num">${fmt(ly.never_emailed || 0)}</td></tr>
             <tr><td>Dead addresses: every email failed</td><td class="num">${fmt(ly.dead || 0)}</td></tr></tbody></table></div>
           ${(D.notes.timing || {}).rows ? `<div class="plan-sub">Silent schools that reported within 30 days, by emails delivered</div><div class="tablewrap"><table style="margin-top:6px"><thead><tr><th>Emails delivered</th><th class="num">Month before the email</th><th class="num">Month after</th></tr></thead><tbody>${D.notes.timing.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="num">${r[1]}%</td><td class="num">${r[2]}%</td></tr>`).join("")}</tbody></table></div><div class="sec-note" style="margin-top:8px">Measured by comparing when each school was emailed last year with when its responses arrived, across ${fmt(D.notes.timing.schools)} schools. No link tracking is involved. Net of what arrives anyway, a first email returned ${D.notes.timing.first_pct}% and a follow-up to the same person ${D.notes.timing.repeat_pct}%.</div>` : ""}
