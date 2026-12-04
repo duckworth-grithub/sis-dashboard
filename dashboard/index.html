@@ -1191,14 +1191,14 @@
   const LEVERS = {
     sends:   ["Emails sent to each person", 1, 4, 1, (v) => v + (v === 1 ? " send" : " sends"), "How many times each person is emailed."],
     rPrior:  ["Response per email: schools that reported before", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Share of delivered emails that produce a report, on the first send."],
-    rSilent: ["Response per email: schools that never reported", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Emailed before and stayed silent, so start lower. This group\u2019s own rate arrives with the per-recipient history."],
+    rSilent: ["Response per email: schools that never reported", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "People there who were emailed last year and stayed silent, so start lower."],
     rWarm:   ["Response per email: past respondents", 0, 15, 0.25, (v) => v.toFixed(2) + "%", "People who took the survey and agreed to be contacted again."],
     decay:   ["Strength of each follow-up", 0, 100, 5, (v) => v + "% of the one before", "How well each follow-up works compared with the email before it."],
-    bOld:    ["Bounce rate, emails on file", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "Share of the emails on file that no longer deliver."],
+    bOld:    ["Emails on file gone stale since last year", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "Addresses that failed every time last year are already left out. This covers the rest going out of date."],
     thin:    ["Too few means under this share of teachers", 5, 100, 5, (v) => v + "%", "A school counts as thin when we hold fewer emails than this share of its teachers."],
     share:   ["Share of a school's teachers the vendor can supply", 10, 100, 5, (v) => v + "%", "Contacts the vendor has at a school, as a share of its teacher count. Lists include non-teaching staff."],
     price:   ["Price per 1,000 contacts", 5, 150, 1, (v) => "$" + v, "What the vendor charges."],
-    rFresh:  ["Response per email: newly bought contacts", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "People we have never emailed. Last year every contact was new."],
+    rFresh:  ["Response per email: people never emailed", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Newly bought contacts, and emails on file that were never sent to."],
     bNew:    ["Bounce rate, newly bought", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "A maintained list should bounce less than ours."],
     other:   ["Schools reached another way", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "State partners, ambassadors, ads: share of still-missing schools that report anyway."],
   };
@@ -1247,11 +1247,12 @@
           lnSilent = Math.log(1 - q(S.rSilent / 100, S.sends, dec)), lnFresh = Math.log(1 - q(S.rFresh / 100, S.sends, dec));
     const dOld = 1 - S.bOld / 100, dNew = 1 - S.bNew / 100, share = S.share / 100, thin = S.thin / 100, other = S.other / 100;
     const n = D.g.length, nS = D.states.length;
-    const T = { elig: n, done: 0, need: 0, free: 0, buy: 0, other: 0, cost: 0, bought: 0, newc: 0, schoolsBought: 0, emailed: 0 };
+    const T = { elig: n, done: 0, need: 0, free: 0, buy: 0, other: 0, cost: 0, bought: 0, newc: 0, schoolsBought: 0, emailed: 0, never: 0, dead: 0 };
     const st = Array.from({ length: nS }, () => ({ elig: 0, done: 0, gain: 0, cost: 0 }));
-    const gr = {}; for (const k in D.groups) gr[k] = { n: 0, c: 0, gain: 0, need: goal.has(+k) };
+    const gr = {}; for (const k in D.groups) gr[k] = { n: 0, c: 0, nv: 0, gain: 0, need: goal.has(+k) };
+    const NV = D.n || [], DX = D.x || [];   // never emailed, and dead (every email failed last year)
     for (let i = 0; i < n; i++) {
-      const g = D.g[i], c = D.c[i], f = D.f[i], s = st[D.s[i]], G = gr[g]; s.elig++; G.n++; G.c += c;
+      const g = D.g[i], dead = DX[i] || 0, c = D.c[i] - dead, nev = Math.min(NV[i] || 0, c), f = D.f[i], s = st[D.s[i]], G = gr[g]; s.elig++; G.n++; G.c += c; G.nv += nev;
       const isNeed = goal.has(g);
       const buys = S.buy === "all" || (isNeed && (S.buy === "need" || (S.buy === "zero" && c === 0) || (S.buy === "thin" && c < thin * f)));
       let nw = 0;
@@ -1259,7 +1260,8 @@
       if (!isNeed) { T.done++; s.done++; continue; }
       T.need++;
       let ln = 0;
-      if (S.onfile && c > 0) { const w = Math.min(D.w[i], c); ln = w * dOld * lnWarm + (c - w) * dOld * (g === 2 ? lnSilent : lnPrior); T.emailed += c; }
+      T.dead += dead;
+      if (S.onfile && c > 0) { const w = Math.min(D.w[i], c - nev); ln = w * dOld * lnWarm + nev * dOld * lnFresh + (c - nev - w) * dOld * (g === 2 ? lnSilent : lnPrior); T.emailed += c; T.never += nev; }
       const pFree = 1 - Math.exp(ln);
       const pBuy = 1 - Math.exp(ln + nw * dNew * lnFresh);
       const pAll = 1 - (1 - pBuy) * (1 - other);
@@ -1297,7 +1299,7 @@
           ${["rFresh", "bNew"].map(leverHTML).join("")}</div>
       </div>
       <div class="grid2 eq">
-        <div class="card"><div class="card-title">By school group</div><div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Group</th><th class="num">Schools</th><th class="num">Emails held</th><th class="num">Expected new reports</th></tr></thead><tbody id="planGroups"></tbody></table></div>
+        <div class="card"><div class="card-title">By school group</div><div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Group</th><th class="num">Schools</th><th class="num">Usable emails</th><th class="num">Never sent to</th><th class="num">Expected new reports</th></tr></thead><tbody id="planGroups"></tbody></table></div>
           <div class="sec-note" style="margin-top:10px">Groups outside the goal show a dash. ${esc((D.notes || {}).this_year_as_of || "")}. Change status: ${esc((D.notes || {}).classification || "")}.</div></div>
         <div class="card"><div class="card-title">Last year, for reference</div>
           <div class="tablewrap"><table style="margin-top:10px"><tbody>
@@ -1306,9 +1308,12 @@
             <tr><td>Bounced</td><td class="num">${ly.bounce_pct}%</td></tr>
             <tr><td>Responses at schools we emailed</td><td class="num">${fmt(ly.responses_at_emailed_schools || 0)}</td></tr>
             <tr><td>That is, per contact we held</td><td class="num">${ly.resp_per_contact_pct}%</td></tr>
-            <tr><td>Responses at schools where we held no one</td><td class="num">${fmt(ly.responses_elsewhere || 0)}</td></tr></tbody></table></div>
+            <tr><td>Responses at schools where we held no one</td><td class="num">${fmt(ly.responses_elsewhere || 0)}</td></tr>
+            <tr><td>Emails on file never sent to</td><td class="num">${fmt(ly.never_emailed || 0)}</td></tr>
+            <tr><td>Dead addresses: every email failed</td><td class="num">${fmt(ly.dead || 0)}</td></tr></tbody></table></div>
+          ${(D.notes.reach || []).length ? `<div class="plan-sub">Schools that ever reported, by people reached last year</div><div class="tablewrap"><table style="margin-top:6px"><tbody>${D.notes.reach.map((r) => `<tr><td>${esc(r[0])}</td><td class="num">${r[1]}%</td></tr>`).join("")}</tbody></table></div>` : ""}
           <div class="sec-note" style="margin-top:10px">Last year's emails carried no reliable response tracking, so response is measured from the survey data: every 2025-26 response at a school where we held emails, divided by the emails held there. Some of those responses arrived another way, so ${ly.resp_per_contact_pct}% per contact is an upper limit. Spread over about two emails each, it equals about ${ly.first_send_equiv_pct}% on a first send.</div>
-          <div class="sec-note" style="margin-top:10px">The small marks under each slider show what the data says so far. Select one to move the slider there. How the projection works: each delivered email is one chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds. The response rates are starting assumptions until last year's per-recipient history is loaded.</div></div>
+          <div class="sec-note" style="margin-top:10px">The small marks under each slider show what the data says so far. Select one to move the slider there. How the projection works: each delivered email is one chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds. Last year's send history sorts the emails on file into three kinds: people already emailed, people never sent to, and dead addresses. The response rates themselves remain assumptions, since the emails carried no reliable response tracking.</div></div>
       </div>
       <details class="card" style="margin-top:16px"><summary style="margin-top:0;font-weight:700;color:var(--ink);font-size:16px">By state</summary>
         <div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>State</th><th class="num">Eligible</th><th class="num">Have the report now</th><th class="num">Expected new</th><th class="num">Projected</th><th class="num">Purchase cost</th></tr></thead><tbody id="planStates"></tbody></table></div></details>`;
@@ -1337,9 +1342,9 @@
     const seg = [["Have the report now", T.done, "#1E4034"], ["Gained from emails on file", T.free, "#2C7A4B"], ["Gained from bought emails", T.buy, "#8FC49B"], ["Gained another way", T.other, "#C3E5CB"], ["Still missing", T.need - T.gain, "#DADADA"]];
     $("planBar").innerHTML = seg.map(([l, v, col]) => `<i style="width:${100 * v / T.elig}%;background:${col}" title="${esc(l)}: ${fmt(v)}"></i>`).join("");
     $("planLegend").innerHTML = seg.filter(([, v]) => v >= 0.5).map(([l, v, col]) => `<span><i style="background:${col}"></i>${l}: <b>${fmt(v)}</b> (${pc(v)})</span>`).join("");
-    $("pe-held").textContent = `${fmt(T.emailed)} emails at schools in the goal.`;
+    $("pe-held").textContent = S.onfile ? `${fmt(T.emailed)} usable emails at schools in the goal: ${fmt(T.emailed - T.never)} emailed last year, ${fmt(T.never)} never sent to. ${fmt(T.dead)} dead addresses are left out.` : "Not used in this scenario.";
     $("pe-buy").textContent = S.buy === "none" ? "No purchase in this scenario." : `${fmt(T.schoolsBought)} schools in this purchase.`;
-    $("planGroups").innerHTML = Object.keys(D.groups).map((k) => `<tr><td>${esc(D.groups[k])}</td><td class="num">${fmt(gr[k].n)}</td><td class="num">${fmt(gr[k].c)}</td><td class="num">${gr[k].need ? "+" + fmt(gr[k].gain) : "—"}</td></tr>`).join("");
+    $("planGroups").innerHTML = Object.keys(D.groups).map((k) => `<tr><td>${esc(D.groups[k])}</td><td class="num">${fmt(gr[k].n)}</td><td class="num">${fmt(gr[k].c)}</td><td class="num">${fmt(gr[k].nv)}</td><td class="num">${gr[k].need ? "+" + fmt(gr[k].gain) : "—"}</td></tr>`).join("");
     $("planStates").innerHTML = st.map((s, i) => Object.assign({ st: D.states[i] }, s)).sort((a, b) => b.gain - a.gain).map((s) =>
       `<tr><td>${esc(names[s.st] || s.st)}</td><td class="num">${fmt(s.elig)}</td><td class="num">${fmt(s.done)}</td><td class="num">+${fmt(s.gain)}</td><td class="num">${(100 * (s.done + s.gain) / s.elig).toFixed(1)}%</td><td class="num">${money(s.cost)}</td></tr>`).join("");
   }
