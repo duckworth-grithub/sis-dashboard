@@ -1186,20 +1186,21 @@
     ["need", "Every school that still needs a report", ""],
     ["all", "Every eligible school", "Includes schools that already have the report we need."],
   ];
-  const DEF = { goal: "a", onfile: 1, sends: 2, rPrior: 1.5, rSilent: 0.75, rWarm: 4, decay: 50, bOld: 8,
-                buy: "thin", thin: 25, share: 60, price: 70, dupes: 1, rFresh: 1.25, bNew: 3, other: 0 };
+  const DEF = { goal: "a", onfile: 1, sends: 2, rPrior: 4.1, rSilent: 1.4, rWarm: 4, decay: 78, crowd: 0.74, bOld: 8,
+                buy: "thin", thin: 25, share: 60, price: 70, dupes: 1, rFresh: 2.4, bNew: 3, other: 0 };
   let S = Object.assign({}, DEF);
   const LEVERS = {
     sends:   ["Emails sent to each person", 1, 4, 1, (v) => v + (v === 1 ? " send" : " sends"), "How many times each person is emailed."],
-    rPrior:  ["Response per email: schools that reported before", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Share of delivered emails that produce a report, on the first send."],
-    rSilent: ["Response per email: schools that never reported", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "People there who were emailed last year and stayed silent, so start lower."],
-    rWarm:   ["Response per email: past respondents", 0, 15, 0.25, (v) => v.toFixed(2) + "%", "People who took the survey and agreed to be contacted again."],
-    decay:   ["Strength of each follow-up", 0, 100, 5, (v) => v + "% of the one before", "How well each follow-up works compared with the email before it."],
+    rPrior:  ["Response to a first email: schools that reported before", 0, 8, 0.05, (v) => v.toFixed(2) + "%", "Chance that one email, on its own, brings a report from the school."],
+    rSilent: ["Response to a first email: schools that never reported", 0, 8, 0.05, (v) => v.toFixed(2) + "%", "For people there who were emailed last year and stayed silent."],
+    rWarm:   ["Response to a first email: past respondents", 0, 15, 0.25, (v) => v.toFixed(2) + "%", "People who took the survey and agreed to be contacted again."],
+    decay:   ["Strength of each follow-up", 0, 100, 1, (v) => v + "% of the one before", "How well a second email to the same person works compared with the first."],
+    crowd:   ["How much each added email at a school still counts", 0.5, 1, 0.01, (v) => v.toFixed(2), "At 1.00 every email adds as much as the first. Lower means colleagues at one school overlap: they answer together or not at all."],
     bOld:    ["Emails on file gone stale since last year", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "Addresses that failed every time last year are already left out. This covers the rest going out of date."],
     thin:    ["Too few means under this share of teachers", 5, 100, 5, (v) => v + "%", "A school counts as thin when we hold fewer emails than this share of its teachers."],
     share:   ["Share of a school's teachers the vendor can supply", 10, 100, 5, (v) => v + "%", "Contacts the vendor has at a school, as a share of its teacher count. Lists include non-teaching staff."],
     price:   ["Price per 1,000 contacts", 5, 150, 1, (v) => "$" + v, "What the vendor charges."],
-    rFresh:  ["Response per email: people never emailed", 0, 6, 0.05, (v) => v.toFixed(2) + "%", "Newly bought contacts, and emails on file that were never sent to."],
+    rFresh:  ["Response to a first email: people never emailed", 0, 8, 0.05, (v) => v.toFixed(2) + "%", "Newly bought contacts, and emails on file that were never sent to."],
     bNew:    ["Bounce rate, newly bought", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "A maintained list should bounce less than ours."],
     other:   ["Schools reached another way", 0, 30, 0.5, (v) => v.toFixed(1) + "%", "State partners, ambassadors, ads: share of still-missing schools that report anyway."],
   };
@@ -1241,12 +1242,15 @@
   }
 
   // ---- the model
-  function q(r, sends, decay) { let miss = 1; for (let k = 0; k < sends; k++) miss *= 1 - Math.min(1, r * Math.pow(decay, k)); return 1 - miss; }
+  // A school's chance of reporting, as measured from last year's send and response dates:
+  //   chance = 1 - exp(-H * N^(crowd - 1)), where N = delivered emails counted in first-email units and H = N weighted by each kind's response rate.
+  //   crowd = 1 means every email is an independent chance; last year measured 0.74 (each added email at the same school adds less).
   function compute() {
     const goal = new Set(GOALS.find((g) => g[0] === S.goal)[3]);
-    const dec = S.decay / 100, lnWarm = Math.log(1 - q(S.rWarm / 100, S.sends, dec)), lnPrior = Math.log(1 - q(S.rPrior / 100, S.sends, dec)),
-          lnSilent = Math.log(1 - q(S.rSilent / 100, S.sends, dec)), lnFresh = Math.log(1 - q(S.rFresh / 100, S.sends, dec));
-    const dOld = 1 - S.bOld / 100, dNew = 1 - S.bNew / 100, share = S.share / 100, thin = S.thin / 100, other = S.other / 100;
+    const dec = S.decay / 100; let m = 0; for (let k = 0; k < S.sends; k++) m += Math.pow(dec, k);   // emails per person, in first-email units
+    const hz = (pc) => -Math.log(1 - Math.min(0.999, pc / 100)), hWarm = hz(S.rWarm), hPrior = hz(S.rPrior), hSilent = hz(S.rSilent), hFresh = hz(S.rFresh);
+    const dOld = (1 - S.bOld / 100) * m, dNew = (1 - S.bNew / 100) * m, share = S.share / 100, thin = S.thin / 100, other = S.other / 100, ex = S.crowd - 1;
+    const pr = (H, N) => (N > 0 ? 1 - Math.exp(-H * Math.pow(Math.max(N, 1), ex)) : 0);
     const n = D.g.length, nS = D.states.length;
     const T = { elig: n, done: 0, need: 0, free: 0, buy: 0, other: 0, cost: 0, bought: 0, newc: 0, schoolsBought: 0, emailed: 0, never: 0, dead: 0 };
     const st = Array.from({ length: nS }, () => ({ elig: 0, done: 0, gain: 0, cost: 0 }));
@@ -1259,12 +1263,11 @@
       let nw = 0;
       if (buys) { const vend = Math.round(share * f); nw = Math.max(0, vend - c); const paid = S.dupes ? vend : nw; T.cost += paid * S.price / 1000; s.cost += paid * S.price / 1000; T.bought += paid; T.newc += nw; T.schoolsBought++; }
       if (!isNeed) { T.done++; s.done++; continue; }
-      T.need++;
-      let ln = 0;
-      T.dead += dead;
-      if (S.onfile && c > 0) { const w = Math.min(D.w[i], c - nev); ln = w * dOld * lnWarm + nev * dOld * lnFresh + (c - nev - w) * dOld * (g === 2 ? lnSilent : lnPrior); T.emailed += c; T.never += nev; }
-      const pFree = 1 - Math.exp(ln);
-      const pBuy = 1 - Math.exp(ln + nw * dNew * lnFresh);
+      T.need++; T.dead += dead;
+      let H = 0, N = 0;
+      if (S.onfile && c > 0) { const w = Math.min(D.w[i], c - nev); H = (w * hWarm + nev * hFresh + (c - nev - w) * (g === 2 ? hSilent : hPrior)) * dOld; N = c * dOld; T.emailed += c; T.never += nev; }
+      const pFree = pr(H, N);
+      const pBuy = pr(H + nw * dNew * hFresh, N + nw * dNew);
       const pAll = 1 - (1 - pBuy) * (1 - other);
       T.free += pFree; T.buy += pBuy - pFree; T.other += pAll - pBuy; s.gain += pAll; G.gain += pAll;
     }
@@ -1292,7 +1295,7 @@
           <div class="plan-sub">Other outreach</div>${leverHTML("other")}</div>
         <div class="card"><div class="card-title">2. Emails we already hold</div><div class="sec-note" style="margin-top:4px">Free to send. <span id="pe-held"></span></div>
           <div class="optlist" id="optOnfile"><button data-v="1">Email everyone on file at those schools</button><button data-v="0">Do not email the lists we hold</button></div>
-          ${["sends", "rPrior", "rSilent", "rWarm", "decay", "bOld"].map(leverHTML).join("")}</div>
+          ${["sends", "rPrior", "rSilent", "rWarm", "decay", "crowd", "bOld"].map(leverHTML).join("")}</div>
         <div class="card"><div class="card-title">3. Emails to buy</div><div class="sec-note" style="margin-top:4px" id="pe-buy"></div>
           <div class="optlist" id="optBuy">${BUYS.map((b) => `<button data-v="${b[0]}">${b[1]}${b[2] ? `<small>${b[2]}</small>` : ""}</button>`).join("")}</div>
           ${["thin", "share", "price"].map(leverHTML).join("")}
@@ -1315,16 +1318,15 @@
             <tr><td>Responses at schools where we held no one</td><td class="num">${fmt(ly.responses_elsewhere || 0)}</td></tr>
             <tr><td>Emails on file never sent to</td><td class="num">${fmt(ly.never_emailed || 0)}</td></tr>
             <tr><td>Dead addresses: every email failed</td><td class="num">${fmt(ly.dead || 0)}</td></tr></tbody></table></div>
-          ${(D.notes.reach || []).length ? `<div class="plan-sub">Schools that ever reported, by people reached last year</div><div class="tablewrap"><table style="margin-top:6px"><tbody>${D.notes.reach.map((r) => `<tr><td>${esc(r[0])}</td><td class="num">${r[1]}%</td></tr>`).join("")}</tbody></table></div>` : ""}
-          <div class="sec-note" style="margin-top:10px">Last year's emails carried no reliable response tracking, so response is measured from the survey data: every 2025-26 response at a school where we held emails, divided by the emails held there. Some of those responses arrived another way, so ${ly.resp_per_contact_pct}% per contact is an upper limit. Spread over about two emails each, it equals about ${ly.first_send_equiv_pct}% on a first send.</div>
-          <div class="sec-note" style="margin-top:10px">The small marks under each slider show what the data says so far. Select one to move the slider there. How the projection works: each delivered email is one chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds. Last year's send history sorts the emails on file into three kinds: people already emailed, people never sent to, and dead addresses. The response rates themselves remain assumptions, since the emails carried no reliable response tracking.</div></div>
+          ${(D.notes.timing || {}).rows ? `<div class="plan-sub">Silent schools that reported within 30 days, by emails delivered</div><div class="tablewrap"><table style="margin-top:6px"><thead><tr><th>Emails delivered</th><th class="num">Month before the email</th><th class="num">Month after</th></tr></thead><tbody>${D.notes.timing.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="num">${r[1]}%</td><td class="num">${r[2]}%</td></tr>`).join("")}</tbody></table></div><div class="sec-note" style="margin-top:8px">Measured by comparing when each school was emailed last year with when its responses arrived, across ${fmt(D.notes.timing.schools)} schools. No link tracking is involved. Net of what arrives anyway, a first email returned ${D.notes.timing.first_pct}% and a follow-up to the same person ${D.notes.timing.repeat_pct}%.</div>` : ""}
+          <div class="sec-note" style="margin-top:10px">The small marks under each slider show what the data says so far. Select one to move the slider there. How the projection works: each delivered email is a chance at a report, and a school is gained when at least one comes in. More emails at a school, and more sends, raise its odds, with each added email counting a little less than the one before. Last year's send history sorts the emails on file into three kinds: people already emailed, people never sent to, and dead addresses. The response rates for fresh contacts and for schools that reported before are measured from last year's timing. The rate for schools that stayed silent all of last year is an estimate.</div></div>
       </div>
       <details class="card" style="margin-top:16px"><summary style="margin-top:0;font-weight:700;color:var(--ink);font-size:16px">By state</summary>
         <div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>State</th><th class="num">Eligible</th><th class="num">Have the report now</th><th class="num">Expected new</th><th class="num">Projected</th><th class="num">Purchase cost</th></tr></thead><tbody id="planStates"></tbody></table></div></details>`;
     root.querySelectorAll("input[type=range]").forEach((el) => { el.value = S[el.dataset.k]; el.addEventListener("input", () => { S[el.dataset.k] = +el.value; update(); }); });
     [["optGoal", "goal"], ["optBuy", "buy"], ["optOnfile", "onfile"], ["optDupes", "dupes"]].forEach(([id, k]) => document.getElementById(id).addEventListener("click", (e) => {
       const b = e.target.closest("button[data-v]"); if (!b) return; S[k] = (k === "goal" || k === "buy") ? b.dataset.v : +b.dataset.v; update(); }));
-    const marks = (D.notes || {}).marks || {}, unit = (k, v) => k === "price" ? "$" + v : k === "sends" ? String(v) : v + "%";
+    const marks = (D.notes || {}).marks || {}, unit = (k, v) => k === "price" ? "$" + v : (k === "sends" || k === "crowd") ? String(v) : v + "%";
     for (const k in marks) { if (!LEVERS[k]) continue; const L = LEVERS[k], ms = marks[k].filter((m) => m[0] >= L[1] && m[0] <= L[2]);
       document.getElementById("pm-" + k).innerHTML = ms.map((m) => `<i style="left:calc(8px + (100% - 16px) * ${(m[0] - L[1]) / (L[2] - L[1])})" title="${esc(unit(k, m[0]) + " " + m[1])}"></i>`).join("");
       document.getElementById("pc-" + k).innerHTML = ms.map((m) => `<button data-k="${k}" data-v="${m[0]}" title="Set the slider to this"><b>${esc(unit(k, m[0]))}</b> ${esc(m[1])}</button>`).join(""); }
