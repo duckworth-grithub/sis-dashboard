@@ -1167,6 +1167,7 @@
   const root = document.getElementById("planRoot"); if (!root) return;
   const fmt = (n) => Math.round(n).toLocaleString("en-US");
   const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const money2 = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const KEY = "sisPlanPass";
   let D = null, names = {};
@@ -1301,9 +1302,12 @@
       <div class="grid2 eq">
         <div class="card"><div class="card-title">By school group</div><div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Group</th><th class="num">Schools</th><th class="num">Usable emails</th><th class="num">Never sent to</th><th class="num">Expected new reports</th></tr></thead><tbody id="planGroups"></tbody></table></div>
           <div class="sec-note" style="margin-top:10px">Groups outside the goal show a dash. ${esc((D.notes || {}).this_year_as_of || "")}. Change status: ${esc((D.notes || {}).classification || "")}.</div></div>
-        <div class="card"><div class="card-title">Last year, for reference</div>
+        <div class="card"><div class="card-title">What we have so far, for reference</div>
           <div class="tablewrap"><table style="margin-top:10px"><tbody>
-            <tr><td>Contacts bought</td><td class="num">${fmt(ly.contacts || 0)} for ${money(ly.paid_usd || 0)}</td></tr>
+            <tr><td>Paid to K12 Data so far</td><td class="num">${money2(ly.paid_usd || 0)}</td></tr>
+            <tr><td>Contacts delivered, four orders</td><td class="num">${fmt(ly.contacts || 0)}</td></tr>
+            <tr><td>Unique emails among them</td><td class="num">${fmt(ly.unique_emails || 0)}</td></tr>
+            <tr><td>Price per 1,000 delivered</td><td class="num">${ly.contacts ? money2(1000 * ly.paid_usd / ly.contacts) : "—"}</td></tr>
             <tr><td>Emails sent</td><td class="num">${fmt(ly.emails_sent || 0)} in ${fmt(ly.sends || 0)} sends</td></tr>
             <tr><td>Bounced</td><td class="num">${ly.bounce_pct}%</td></tr>
             <tr><td>Responses at schools we emailed</td><td class="num">${fmt(ly.responses_at_emailed_schools || 0)}</td></tr>
