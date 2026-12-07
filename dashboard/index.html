@@ -144,8 +144,6 @@
   .hero { font-weight: 700; font-size: 112px; line-height: 0.9; letter-spacing: -0.045em; }
   @media (max-width: 760px) { .hero { font-size: 72px; } }
   .band .ctx { font-size: 18px; line-height: 1.4; color: var(--light); max-width: 360px; }
-  .since { margin: 14px 4px 0; font-size: 14px; font-weight: 700; color: var(--chalk); cursor: default; }
-  .since span { font-weight: 400; color: var(--slate); }
   .band b { color: #FFFFFF; }
   .cbar { position: relative; height: 16px; margin-top: 24px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
   .cbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; display: block; }
@@ -157,7 +155,7 @@
   @media (max-width: 760px) {
     .band { position: relative; padding: 20px 18px 18px; }
     .band-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .band-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--seed); }
+    .band-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--seed); padding-right: 160px; line-height: 1.3; }
     .band .headrow { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
     .band .hero { font-size: 64px; }
     .band .ctx { font-size: 14px; margin-top: 0 !important; }
@@ -375,7 +373,6 @@
 
   <div class="page on" id="page-overview">
     <div class="band" id="band"></div>
-    <div class="since" id="since" hidden></div>
     <div class="card strip grid2eq" id="strip"></div>
     <div class="sec-note" id="stripNote" hidden style="margin:8px 4px 0"></div>
     <section class="block"><div class="grid3" id="callouts" style="margin-top:16px"></div></section>
@@ -617,12 +614,8 @@
         <span class="li"><span class="k"><span class="dot" style="background:#FFFFFF"></span>2+ reports</span><span class="c"><b>${fmt(HH.depth["2plus"])}</b></span><span class="p">${pct(HH.depth_pct["2plus"])}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:#8FC49B"></span>1 report</span><span class="c"><b>${fmt(HH.depth["1"])}</b></span><span class="p">${pct(HH.depth_pct["1"])}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:rgba(255,255,255,0.3)"></span>none</span><span class="c"><b>${fmt(HH.depth["0"])}</b></span><span class="p">${pct(HH.depth_pct["0"])}</span></span></span>
-        <span class="wk">${P ? PEND : `<b>+${fmt(wkN)}</b> this week`}</span></div>
+        <span class="wk"${!P && HH.pts_since_launch != null ? ` data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report · +${fmt(wkN)} this week"` : ""}>${P ? PEND : HH.pts_since_launch != null ? `<b>Up ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts since launch</b><span class="phone-hide"> (+${fmt(HH.new_this_cycle)} new schools this year)</span>` : `<b>+${fmt(wkN)}</b> this week`}</span></div>
     </div>`;
-  const sinceEl = $("#since"); const showSince = !P && HH.pts_since_launch != null && HH.new_this_cycle;
-  sinceEl.hidden = !showSince;
-  if (showSince) sinceEl.innerHTML = `Up ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts since launch <span>(+${fmt(HH.new_this_cycle)} new schools this year)</span>`;
-  if (showSince) sinceEl.dataset.tip = `<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report`;
   const dsel = document.querySelector("#band .defsel");
   if (dsel) dsel.addEventListener("change", () => { mshsDef = dsel.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
   };
