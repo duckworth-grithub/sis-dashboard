@@ -168,7 +168,7 @@
     .band .legend .li .p { order: -1; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; line-height: 1; color: #FFFFFF; margin-bottom: 5px; }
     .band .legend .li .k { white-space: nowrap; }
     .band .legend .li .dot { width: 8px; height: 8px; margin-right: 5px; }
-    .band .legend .wk { position: absolute; top: 18px; right: 18px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.14); padding: 5px 10px; border-radius: 999px; white-space: nowrap; color: #FFFFFF; }
+    .band .legend .wk { position: absolute; top: 18px; right: 18px; font-size: 12px; font-weight: 400; background: rgba(255,255,255,0.14); padding: 5px 10px; border-radius: 999px; white-space: nowrap; color: #FFFFFF; }
   }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .lvl { background: rgba(255,255,255,0.08); border-radius: 20px; padding: 18px 22px; }
@@ -614,7 +614,7 @@
         <span class="li"><span class="k"><span class="dot" style="background:#FFFFFF"></span>2+ reports</span><span class="c"><b>${fmt(HH.depth["2plus"])}</b></span><span class="p">${pct(HH.depth_pct["2plus"])}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:#8FC49B"></span>1 report</span><span class="c"><b>${fmt(HH.depth["1"])}</b></span><span class="p">${pct(HH.depth_pct["1"])}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:rgba(255,255,255,0.3)"></span>none</span><span class="c"><b>${fmt(HH.depth["0"])}</b></span><span class="p">${pct(HH.depth_pct["0"])}</span></span></span>
-        <span class="wk"${!P && HH.pts_since_launch != null ? ` data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report · +${fmt(wkN)} this week"` : ""}>${P ? PEND : HH.pts_since_launch != null ? `<b>↑ ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts</b> since launch` : `<b>+${fmt(wkN)}</b> this week`}</span></div>
+        <span class="wk"${!P && HH.pts_since_launch != null ? ` data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report · +${fmt(wkN)} this week"` : ""}>${P ? PEND : HH.pts_since_launch != null ? `<b>+${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts</b> since launch` : `<b>+${fmt(wkN)}</b> this week`}</span></div>
     </div>`;
   const dsel = document.querySelector("#band .defsel");
   if (dsel) dsel.addEventListener("change", () => { mshsDef = dsel.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
