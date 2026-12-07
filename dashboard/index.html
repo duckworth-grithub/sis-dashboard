@@ -144,10 +144,8 @@
   .hero { font-weight: 700; font-size: 112px; line-height: 0.9; letter-spacing: -0.045em; }
   @media (max-width: 760px) { .hero { font-size: 72px; } }
   .band .ctx { font-size: 18px; line-height: 1.4; color: var(--light); max-width: 360px; }
-  .since { margin-top: 12px; display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 16px; background: #E8F3EA; color: var(--chalk); font-size: 14px; font-weight: 700; cursor: default; }
-  .since .arrow { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--chalk); color: #FFFFFF; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
-  .since small { font-weight: 400; color: var(--slate); margin-left: auto; font-size: 12px; }
-  @media (max-width: 760px) { .since { font-size: 13px; padding: 10px 14px; flex-wrap: wrap; } .since small { margin-left: 32px; } }
+  .since { margin: 14px 4px 0; font-size: 14px; font-weight: 700; color: var(--chalk); cursor: default; }
+  .since span { font-weight: 400; color: var(--slate); }
   .band b { color: #FFFFFF; }
   .cbar { position: relative; height: 16px; margin-top: 24px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
   .cbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; display: block; }
@@ -623,7 +621,8 @@
     </div>`;
   const sinceEl = $("#since"); const showSince = !P && HH.pts_since_launch != null && HH.new_this_cycle;
   sinceEl.hidden = !showSince;
-  if (showSince) sinceEl.innerHTML = `<span class="arrow">▲</span><span>Up ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts since launch <span style="font-weight:400">(+${fmt(HH.new_this_cycle)} new schools this year)</span></span><small>${pct(HH.pct_at_launch)} on ${mdy((d.cycle.start || "").slice(0, 10))} → ${pct(HH.pct)} today · first-ever reports only</small>`;
+  if (showSince) sinceEl.innerHTML = `Up ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts since launch <span>(+${fmt(HH.new_this_cycle)} new schools this year)</span>`;
+  if (showSince) sinceEl.dataset.tip = `<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report`;
   const dsel = document.querySelector("#band .defsel");
   if (dsel) dsel.addEventListener("change", () => { mshsDef = dsel.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
   };
