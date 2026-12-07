@@ -601,12 +601,16 @@ def main():
         carried_only = sum(1 for s in ss if int(s["carried_reports_2025"]) >= 1 and int(s["cur_valid_reports"]) == 0)
         stale = sum(1 for s in ss if s["status"] == "STALE_NEEDS_REFRESH")
         cur_cov = sum(1 for s in ss if int(s["cur_valid_reports"]) >= 1)
+        new_cyc = sum(1 for s in ss if s["newly_represented_at"])
         return {"eligible": n, "covered": len(cov), "remaining": n - len(cov), "pct": pct(len(cov), n),
                 "covered_this_cycle": cur_cov, "pct_this_cycle": pct(cur_cov, n),
                 "carried_only": carried_only, "stale": stale, "past_uncounted": sum(1 for s in ss if int(s["past_reports_uncounted"]) > 0),
                 "depth": {"0": n - len(cov), "1": len(cov) - two, "2plus": two},
                 "depth_pct": {"0": pct(n - len(cov), n), "1": pct(len(cov) - two, n), "2plus": pct(two, n)},
-                "pending_ambiguous": sum(1 for s in ss if int(s["pending_ambiguous"]) > 0 and tot(s) == 0)}
+                "pending_ambiguous": sum(1 for s in ss if int(s["pending_ambiguous"]) > 0 and tot(s) == 0),
+                # "up N pts since launch (+M new schools this year)" on the hero (Sadie, Dec 7, 2026): new = first-ever report this cycle;
+                # at-launch coverage is today's covered minus those, so carry-forward is the baseline and the rise is this cycle's work.
+                "new_this_cycle": new_cyc, "pct_at_launch": pct(len(cov) - new_cyc, n), "pts_since_launch": round(pct(len(cov), n) - pct(len(cov) - new_cyc, n), 1) if n else None}
 
     coverage = {"overall": block(elig), "by_level": {lv: block([s for s in elig if s["level"] == lv]) for lv in LEVELS},
                 "mshs": block([s for s in elig if s["level"] in ("middle", "high")]),
