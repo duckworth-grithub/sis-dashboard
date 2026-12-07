@@ -144,6 +144,7 @@
   .hero { font-weight: 700; font-size: 112px; line-height: 0.9; letter-spacing: -0.045em; }
   @media (max-width: 760px) { .hero { font-size: 72px; } }
   .band .ctx { font-size: 18px; line-height: 1.4; color: var(--light); max-width: 360px; }
+  .band .ctx .since { font-size: 14px; font-weight: 700; color: var(--seed); margin-top: 6px; cursor: default; }
   .band b { color: #FFFFFF; }
   .cbar { position: relative; height: 16px; margin-top: 24px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
   .cbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; display: block; }
@@ -607,7 +608,7 @@
     <div>
       <div class="band-top"><span class="band-kicker">MS/HS with a report</span></div>
       <div class="headrow"><div class="hero">${pct(HH.pct)}</div>
-      <div class="ctx" style="margin-top:10px;max-width:none"><b>${fmt(HH.covered)}</b> of ${fmt(HH.eligible)} ${defSel} <span class="ctx-long">have at least one report.</span></div></div>
+      <div class="ctx" style="margin-top:10px;max-width:none"><b>${fmt(HH.covered)}</b> of ${fmt(HH.eligible)} ${defSel} <span class="ctx-long">have at least one report.</span>${HH.pts_since_launch != null && HH.new_this_cycle ? `<div class="since" data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report">Up ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts since launch (+${fmt(HH.new_this_cycle)} new schools this year)</div>` : ""}</div></div>
       <div class="cbar with-stan" aria-label="Coverage: ${pct(HH.pct)} with at least one report, ${pct(HH.depth_pct["2plus"])} with two or more"><i class="f1" style="width:${Math.max(HH.pct || 0, 0.4)}%"></i><i class="f2" style="width:${Math.max(HH.depth_pct["2plus"] || 0, 0.25)}%"></i>
         <div class="stan"><div class="bubble">${stanSays}</div><img src="${stanSrc}" data-mood="${stanMood}" alt="Stan, the Screens in Schools mascot"></div></div>
       <div class="legend"><span class="l">
