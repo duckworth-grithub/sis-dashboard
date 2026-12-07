@@ -696,7 +696,9 @@ def main():
                        "second_reports": sum(1 for s in twos if week_start(s["_second"]) == w),
                        "valid_responses": sum(1 for r in responses if r["valid"] and r["week"] == str(w))})
     daily = []
-    for i in range(29, -1, -1):
+    # every day since the cycle started (Sadie, Dec 7, 2026: the reports-per-day chart keeps launch on the x-axis instead of a rolling 30 days)
+    n_days = max(30, (now.date() - cycle_start.date()).days + 1)
+    for i in range(n_days - 1, -1, -1):
         d = (now - timedelta(days=i)).date()
         daily.append({"date": str(d), "new": sum(1 for s in firsts if s["_first"].date() == d),
                       "valid_responses": sum(1 for r in responses if r["valid"] and r["recorded_at"] and r["recorded_at"].date() == d)})
