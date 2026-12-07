@@ -144,7 +144,10 @@
   .hero { font-weight: 700; font-size: 112px; line-height: 0.9; letter-spacing: -0.045em; }
   @media (max-width: 760px) { .hero { font-size: 72px; } }
   .band .ctx { font-size: 18px; line-height: 1.4; color: var(--light); max-width: 360px; }
-  .band .ctx .since { font-size: 14px; font-weight: 700; color: var(--seed); margin-top: 6px; cursor: default; }
+  .since { margin-top: 12px; display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 16px; background: #E8F3EA; color: var(--chalk); font-size: 14px; font-weight: 700; cursor: default; }
+  .since .arrow { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--chalk); color: #FFFFFF; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+  .since small { font-weight: 400; color: var(--slate); margin-left: auto; font-size: 12px; }
+  @media (max-width: 760px) { .since { font-size: 13px; padding: 10px 14px; flex-wrap: wrap; } .since small { margin-left: 32px; } }
   .band b { color: #FFFFFF; }
   .cbar { position: relative; height: 16px; margin-top: 24px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
   .cbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; display: block; }
@@ -374,6 +377,7 @@
 
   <div class="page on" id="page-overview">
     <div class="band" id="band"></div>
+    <div class="since" id="since" hidden></div>
     <div class="card strip grid2eq" id="strip"></div>
     <div class="sec-note" id="stripNote" hidden style="margin:8px 4px 0"></div>
     <section class="block"><div class="grid3" id="callouts" style="margin-top:16px"></div></section>
@@ -608,7 +612,7 @@
     <div>
       <div class="band-top"><span class="band-kicker">MS/HS with a report</span></div>
       <div class="headrow"><div class="hero">${pct(HH.pct)}</div>
-      <div class="ctx" style="margin-top:10px;max-width:none"><b>${fmt(HH.covered)}</b> of ${fmt(HH.eligible)} ${defSel} <span class="ctx-long">have at least one report.</span>${HH.pts_since_launch != null && HH.new_this_cycle ? `<div class="since" data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report">Up ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts since launch (+${fmt(HH.new_this_cycle)} new schools this year)</div>` : ""}</div></div>
+      <div class="ctx" style="margin-top:10px;max-width:none"><b>${fmt(HH.covered)}</b> of ${fmt(HH.eligible)} ${defSel} <span class="ctx-long">have at least one report.</span></div></div>
       <div class="cbar with-stan" aria-label="Coverage: ${pct(HH.pct)} with at least one report, ${pct(HH.depth_pct["2plus"])} with two or more"><i class="f1" style="width:${Math.max(HH.pct || 0, 0.4)}%"></i><i class="f2" style="width:${Math.max(HH.depth_pct["2plus"] || 0, 0.25)}%"></i>
         <div class="stan"><div class="bubble">${stanSays}</div><img src="${stanSrc}" data-mood="${stanMood}" alt="Stan, the Screens in Schools mascot"></div></div>
       <div class="legend"><span class="l">
@@ -617,6 +621,9 @@
         <span class="li"><span class="k"><span class="dot" style="background:rgba(255,255,255,0.3)"></span>none</span><span class="c"><b>${fmt(HH.depth["0"])}</b></span><span class="p">${pct(HH.depth_pct["0"])}</span></span></span>
         <span class="wk">${P ? PEND : `<b>+${fmt(wkN)}</b> this week`}</span></div>
     </div>`;
+  const sinceEl = $("#since"); const showSince = !P && HH.pts_since_launch != null && HH.new_this_cycle;
+  sinceEl.hidden = !showSince;
+  if (showSince) sinceEl.innerHTML = `<span class="arrow">▲</span><span>Up ${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts since launch <span style="font-weight:400">(+${fmt(HH.new_this_cycle)} new schools this year)</span></span><small>${pct(HH.pct_at_launch)} on ${mdy((d.cycle.start || "").slice(0, 10))} → ${pct(HH.pct)} today · first-ever reports only</small>`;
   const dsel = document.querySelector("#band .defsel");
   if (dsel) dsel.addEventListener("change", () => { mshsDef = dsel.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
   };
