@@ -832,6 +832,7 @@ def main():
                         "by_survey": dict(collections.Counter(r["survey"] for r in val)),
                         "states": sorted({by_id[r["ncessch"]]["st"] for r in val if r["ncessch"] and r["ncessch"] in by_id}),
                         "this_week": sum(1 for r in val if r["week"] == str(this_wk)), "last_week": sum(1 for r in val if r["week"] == str(last_wk)),
+                        "new_this_week": sum(1 for r in val if r.get("coverage_rank") == 1 and r["week"] == str(this_wk)),
                         "first_seen": min(seen).strftime("%Y-%m-%d") if seen else None, "last_seen": max(seen).strftime("%Y-%m-%d") if seen else None})
         out.sort(key=lambda x: (-x["valid"], -x["new_schools"], -x["starts"], x[fields[0]]))
         return out
