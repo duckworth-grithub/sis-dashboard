@@ -649,6 +649,12 @@ def main():
             return {"schools": len(ids_k), "one": sum(1 for sid in ids_k if per_sch[sid] == 1), "two_plus": sum(1 for sid in ids_k if per_sch[sid] >= 2),
                     "new_this_week": sum(1 for sid in ids_k if first_at.get(sid) and week_start(first_at[sid]) == this_wk),
                     "new_last_week": sum(1 for sid in ids_k if first_at.get(sid) and week_start(first_at[sid]) == last_wk)}
+        # first report from each state by this role (Sadie, Dec 8, 2026): the Students tab shows a "first report from <state>" card for 24 hours
+        st_first = {}
+        for sid, t in sorted(first_at.items(), key=lambda kv: kv[1] or now):
+            if sid in by_id and by_id[sid]["st"] and by_id[sid]["st"] not in st_first and t:
+                st_first[by_id[sid]["st"]] = {"st": by_id[sid]["st"], "state": by_id[sid]["state_name"], "at": iso(t)}
+        by_role[role]["state_firsts"] = sorted(st_first.values(), key=lambda x: x["at"], reverse=True)
         by_role[role]["cov"] = {"mshs": role_cov(lambda s_: s_["level"] in ("middle", "high") and s_["eligible"]),
                                 "mshs_nces": role_cov(lambda s_: s_.get("nces_mshs") and s_["eligible"])}
         by_role[role]["per_school"] = {"mean": round(len(rs) / len(per_sch), 2) if per_sch else None,
@@ -817,9 +823,13 @@ def main():
     for role in ("student", "educator", "librarian"):
         role_rs = [r for r in responses if r["valid"] and (r["role"] == role or (role == "librarian" and r["role"] == "district_librarian"))]
         lv3 = lambda sid: ("mshs" if by_id.get(sid, {}).get("level") in ("middle", "high") else "elementary" if by_id.get(sid, {}).get("level") == "elementary" else "other")
+        role_first = {}   # the week of each school's first report from this role (new schools per week on the Students Pace card)
+        for r in sorted((r for r in role_rs if r["ncessch"] and r["recorded_at"]), key=lambda r: r["recorded_at"]):
+            role_first.setdefault(r["ncessch"], r["week"])
         by_role[role]["weekly"] = [{"week_start": w["week_start"], "partial": w["partial"],
                                     "reports": sum(1 for r in role_rs if r["week"] == w["week_start"]),
                                     "schools": len({r["ncessch"] for r in role_rs if r["week"] == w["week_start"] and r["ncessch"]}),
+                                    "new_schools": sum(1 for wk_ in role_first.values() if wk_ == w["week_start"]),
                                     "by_level": dict(collections.Counter(lv3(r["ncessch"]) for r in role_rs if r["week"] == w["week_start"] and r["ncessch"]))} for w in weekly]
         day0 = max(cycle_start.date(), (now - timedelta(days=120)).date())
         by_role[role]["daily"] = [{"date": str(dd), "valid": sum(1 for r in role_rs if r["recorded_at"] and r["recorded_at"].date() == dd),
