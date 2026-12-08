@@ -639,6 +639,18 @@ def main():
         lv3 = lambda sid: ("mshs" if by_id.get(sid, {}).get("level") in ("middle", "high") else "elementary" if by_id.get(sid, {}).get("level") == "elementary" else "other")
         per_sch = collections.Counter(r["ncessch"] for r in rs if r["ncessch"])
         by_role[role]["schools_5plus"] = sum(1 for v in per_sch.values() if v >= 5)        # enough responses for a school memo (IRB rule of 5)
+        # the role's own coverage, for the Students band (Sadie, Dec 8, 2026): schools with 1 / 2+ reports from this role under both MS/HS
+        # definitions, and schools whose first report from this role came this week / last week
+        first_at = {}
+        for r in sorted(rs, key=lambda r: r["recorded_at"] or now):
+            if r["ncessch"] and r["ncessch"] not in first_at: first_at[r["ncessch"]] = r["recorded_at"]
+        def role_cov(keep):
+            ids_k = [sid for sid in per_sch if sid in by_id and keep(by_id[sid])]
+            return {"schools": len(ids_k), "one": sum(1 for sid in ids_k if per_sch[sid] == 1), "two_plus": sum(1 for sid in ids_k if per_sch[sid] >= 2),
+                    "new_this_week": sum(1 for sid in ids_k if first_at.get(sid) and week_start(first_at[sid]) == this_wk),
+                    "new_last_week": sum(1 for sid in ids_k if first_at.get(sid) and week_start(first_at[sid]) == last_wk)}
+        by_role[role]["cov"] = {"mshs": role_cov(lambda s_: s_["level"] in ("middle", "high") and s_["eligible"]),
+                                "mshs_nces": role_cov(lambda s_: s_.get("nces_mshs") and s_["eligible"])}
         by_role[role]["per_school"] = {"mean": round(len(rs) / len(per_sch), 2) if per_sch else None,
                                        "median": statistics.median(per_sch.values()) if per_sch else None,
                                        "max": max(per_sch.values()) if per_sch else None}   # how many reports a school tends to send (Sadie, Dec 8, 2026)

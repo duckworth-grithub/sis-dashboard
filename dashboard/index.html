@@ -622,7 +622,7 @@
         <span class="wk"${!P && HH.pts_since_launch != null ? ` data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report · +${fmt(wkN)} this week<br><span style='color:var(--muted)'>Educator and librarian reports. Students are tracked on their own tab.</span>"` : ""}>${P ? PEND : HH.pts_since_launch != null ? `<b>+${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts</b> since launch` : `<b>+${fmt(wkN)}</b> this week`}</span></div>
     </div>`;
   const dsel = document.querySelector("#band .defsel");
-  if (dsel) dsel.addEventListener("change", () => { mshsDef = dsel.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
+  if (dsel) dsel.addEventListener("change", () => { mshsDef = dsel.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderBand(); if (typeof renderStrip === "function") renderStrip(); if (typeof renderStudentBand === "function") renderStudentBand(); setTimeout(fitBubbles, 0); });
   };
   renderBand();
 
@@ -1034,6 +1034,39 @@
         <tbody>${bs.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num tagcol">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol">${fmt(x.this_week)}</td>${levelCols ? `<td class="num tagcol">${fmt((x.valid_by_level || {}).mshs || 0)}</td><td class="num tagcol">${fmt((x.valid_by_level || {}).elementary || 0)}</td>` : ""}${noun === "student" ? `<td class="num"><b>${fmt(x.schools)}</b></td>` : `<td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num wkcol">${x.new_this_week == null ? "—" : fmt(x.new_this_week)}</td>`}</tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No ${noun} responses yet.</div>`}
         <div class="sub12" style="margin-top:8px">A personalized partner link shows up here as its own row from its first click. "Untagged" arrived without a tag.</div></div>`;
   };
+  // Students band (Sadie, Dec 8, 2026): the Overview band, verbatim in structure, with the student lane's own numbers. Same MS/HS dropdown
+  // (shared mshsDef), Stan with a student line, 2+ / 1 / none legend, and "+N this week" = schools whose first student report came this week.
+  function renderStudentBand() {
+    const el = $("#studentBand"); if (!el) return;
+    const R = (c.by_role || {}).student || {};
+    if (P || !R.cov) { el.innerHTML = `<div><div class="band-top"><span class="band-kicker">MS/HS with a student report</span></div><div class="sub12" style="color:var(--light)">${PEND}.</div></div>`; return; }
+    const useN = mshsDef === "nces" && hasNces, HH = useN ? c.mshs_nces : c.mshs, S = useN ? R.cov.mshs_nces : R.cov.mshs, el_ = HH.eligible || 0;
+    const p1 = el_ ? 100 * S.schools / el_ : 0, p2 = el_ ? 100 * S.two_plus / el_ : 0, pNone = el_ ? 100 * (el_ - S.schools) / el_ : 0;
+    const DEFS = [["grades", "schools with grades 6-12", "Any school serving grades 6-12, K-8 included"], ["nces", "NCES-classified MS/HS", "Schools NCES files as Middle, High or Secondary"]];
+    const MOODS = { "Students are showing up!": "megaphone", "Keep them coming!": "megaphone", "Reports make the map.": "map", "Every week adds to the map.": "map" };
+    const defSelS = hasNces ? `<select class="defsel" aria-label="Which schools count as MS/HS" title="${DEFS.find((x) => x[0] === mshsDef)[2]}">${DEFS.map(([k, l, t]) => `<option value="${k}" title="${t}"${mshsDef === k ? " selected" : ""}>${l}</option>`).join("")}</select>` : "MS/HS";
+    const sp = (R.spike || {}).all;
+    const pool = [].concat(sp && sp.state ? [`${sp.state} sent the most student reports this week.`] : [], ["Students are showing up!", "Keep them coming!", "Reports make the map.", "Every week adds to the map."],
+      (R.this_week || 0) > (R.last_week || 0) ? ["More students than last week!"] : [], (R.schools || 0) >= 500 ? ["Five hundred schools and counting."] : []);
+    const says = pool[Math.floor(Math.random() * pool.length)];
+    const mood = MOODS[says] || (/ sent the most student reports this week\.$/.test(says) || /schools and counting\.$/.test(says) ? "map" : / than last week!$/.test(says) ? "party" : "");
+    el.innerHTML = `
+    <div>
+      <div class="band-top"><span class="band-kicker">MS/HS with a student report</span></div>
+      <div class="headrow"><div class="hero">${pct(p1)}</div>
+      <div class="ctx" style="margin-top:10px;max-width:none"><b>${fmt(S.schools)}</b> of ${fmt(el_)} ${defSelS} <span class="ctx-long">have at least one student report.</span></div></div>
+      <div class="cbar with-stan" aria-label="Student coverage: ${pct(p1)} with at least one student report, ${pct(p2)} with two or more"><i class="f1" style="width:${Math.max(p1, 0.4)}%"></i><i class="f2" style="width:${Math.max(p2, 0.25)}%"></i>
+        <div class="stan"><div class="bubble">${says}</div><img src="assets/stan${mood ? "-" + mood : ""}.png?v=${encodeURIComponent(d.generated_at)}" data-mood="${mood}" alt="Stan, the Screens in Schools mascot"></div></div>
+      <div class="legend"><span class="l">
+        <span class="li"><span class="k"><span class="dot" style="background:#FFFFFF"></span>2+ student reports</span><span class="c"><b>${fmt(S.two_plus)}</b></span><span class="p">${pct(p2)}</span></span>
+        <span class="li"><span class="k"><span class="dot" style="background:#8FC49B"></span>1 student report</span><span class="c"><b>${fmt(S.one)}</b></span><span class="p">${pct(el_ ? 100 * S.one / el_ : 0)}</span></span>
+        <span class="li"><span class="k"><span class="dot" style="background:rgba(255,255,255,0.3)"></span>none</span><span class="c"><b>${fmt(el_ - S.schools)}</b></span><span class="p">${pct(pNone)}</span></span></span>
+        <span class="wk" data-tip="<b>This week so far</b><br>${fmt(S.new_this_week)} schools with their first student report · ${fmt(R.this_week)} student reports · last week ${fmt(S.new_last_week)} schools, ${fmt(R.last_week)} reports<br><span style='color:var(--muted)'>Student reports only. Educator and librarian coverage is on the Overview.</span>"><b>+${fmt(S.new_this_week)}</b> this week</span></div>
+    </div>`;
+    const ds = el.querySelector(".defsel");
+    if (ds) ds.addEventListener("change", () => { mshsDef = ds.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderStudentBand(); if (typeof renderBand === "function") renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
+    setTimeout(fitBubbles, 0);
+  }
   function rolePage(key, tilesId, bodyId, noun) {
     const R = (c.by_role || {})[key] || {};
     if (P) { $("#" + tilesId).innerHTML = tile(`Schools with a ${noun} report this cycle`, PEND, "") ; $("#" + bodyId).innerHTML = pendCard(`${noun[0].toUpperCase() + noun.slice(1)} reports per week`) + pendCard(`States with the most ${noun}-reported schools`); return; }
@@ -1043,17 +1076,7 @@
     const last4 = fullW.slice(-4), avg4 = last4.length ? last4.reduce((a, w) => a + w.reports, 0) / last4.length : 0;
     const nStates = ((R.states || []).filter((st) => !["DC", "PR", "GU", "VI", "AS", "MP", "DA", "BI"].includes(st))).length;
     const PS = R.per_school || {}, perSchool = R.schools ? (R.valid_reports || 0) / R.schools : null;
-    if (key === "student" && $("#studentBand")) $("#studentBand").innerHTML = P ? `<div><div class="band-top"><span class="band-kicker">Students since launch</span></div><div class="sub12" style="color:var(--light)">${PEND}.</div></div>` : `
-      <div>
-        <div class="band-top"><span class="band-kicker">Students since launch</span></div>
-        <div class="headrow"><div class="hero">${fmt(R.valid_reports)}</div>
-        <div class="ctx" style="margin-top:10px;max-width:none">student reports from <b>${fmt(R.schools)}</b> schools in <b>${fmt(nStates)}</b> states since ${mdy((d.cycle.start || "").slice(0, 10))}.</div></div>
-        <div class="legend" style="align-items:flex-end"><div style="display:flex;gap:28px;flex-wrap:wrap">
-          <div><div class="stat28" style="color:#FFFFFF">${perSchool == null ? "—" : perSchool.toFixed(1)}</div><div class="sub12" style="color:var(--light)">reports per school, average</div></div>
-          <div><div class="stat28" style="color:#FFFFFF">${fmt(Math.round(avg4))}</div><div class="sub12" style="color:var(--light)">per week, 4-week average</div></div>
-          <div><div class="stat28" style="color:#FFFFFF">${wA ? fmt(wA.reports) : "—"}</div><div class="sub12" style="color:var(--light)">last full week${growth == null ? "" : `, ${growth > 0 ? "+" : ""}${growth}% vs the week before`}</div></div></div>
-          <span class="wk" data-tip="<b>This week so far</b><br>${fmt(R.this_week)} student reports from ${fmt(R.schools_this_week)} schools · last week ${fmt(R.last_week)}"><b>+${fmt(R.this_week)}</b> this week</span></div>
-      </div>`;
+    if (key === "student") renderStudentBand();
     const tiles = key === "student"
       ? tile("Valid student reports", fmt(R.valid_reports), `this week ${fmt(R.this_week)} · last week ${fmt(R.last_week)}`) +
         tile("Schools with a student report", fmt(R.schools), `in ${fmt(nStates)} of 50 states · this week ${fmt(R.schools_this_week)}`) +
