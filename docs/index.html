@@ -302,6 +302,7 @@
   .srow .pace-stats { margin-top: 6px; }
   .srow .ranked .row { padding: 9px 0; }
   .srow .ranked { max-height: 196px; overflow-y: auto; padding-right: 8px; }   /* exactly five rows show; the rest scroll */
+  .ranked .row.zero .n, .ranked .row.zero .v, .ranked .row.zero .v small { color: #B3261E; }
   .srow .card { display: flex; flex-direction: column; }
   .srow .legend-l, .srow .lgd { margin-top: 6px; }
   @media (max-width: 900px) { .srcrow { grid-template-columns: minmax(0, 1fr); } }
@@ -1142,12 +1143,8 @@
     const weeklyCard = key === "student" ? paceCardS : `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">${noun[0].toUpperCase() + noun.slice(1)} reports per week</div>
         ${weekLine(wkR, (w) => w.reports, (w) => `${fmt(w.reports)} valid ${noun} reports`)}
         <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
-    // Students (Sadie, Dec 8, 2026): no standing states card; instead, for 24 hours after a state's first-ever student report, a card saying so
-    const fresh = key === "student" ? (R.state_firsts || []).filter((x) => x.at && (new Date(d.generated_at) - new Date(x.at)) < 24 * 3600 * 1000) : [];
-    const firstStateCard = fresh.length ? `<div class="card action callout" style="grid-column:1/-1"><div class="sec-note">new on the map</div>${fresh.map((x) => {
-      const t = new Date(x.at), when = t.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
-      return `<div class="spikeblk">${stateShape(x.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(x.state)}</div><div class="b pretty" style="margin-top:4px">First student report from <b style="color:var(--ink)">${esc(x.state)}</b>, ${when}.</div></div>`; }).join("")}</div>` : "";
-    const stateTracker = key === "student" ? firstStateCard : stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
+    // Students (Sadie, Dec 8, 2026): no standing states card and no "first report" card; states still at zero sit at the bottom of the top-states list in red
+    const stateTracker = key === "student" ? "" : stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
     const pieCard = (() => { const S = SRC.student || {}, f = Math.max(0, Math.min(100, S.tagged_share || 0)) / 100, r = 44, C = 2 * Math.PI * r;
       return `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Tagged starts</div>
         <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-top:6px">
@@ -1161,7 +1158,10 @@
         ${linesChart(cumS, [{ name: "valid student reports", val: (x) => x.cs }], (x) => mdy(x.date), (x) => `${fmt(x.cs)} student reports so far · ${fmt(x.valid)} that day`)}
         </div>` : "";
     const spike = R.spike && key !== "student" ? spikeCard((R.spike || {}).all, "mshs", noun) : "";   // Sadie: no state card on Students
-    const leaderCard = `<div class="card">${key === "student" ? `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Top states by schools</div><div class="sec-note">${fmt((((R.state_counts || {}).all || []).length) || (R.top_states || []).length)} states</div></div>` : `<div class="card-title">States with the most ${noun}-reported schools</div>`}<div class="ranked" style="margin-top:6px">${(key === "student" ? (((R.state_counts || {}).all || []).length ? R.state_counts.all : (R.top_states || [])) : (R.top_states || [])).map((g) => `<div class="row"${key === "student" ? "" : ` data-go="gaps?state=${g.st}"`}><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`;
+    const NOT50 = new Set(["DC", "PR", "GU", "VI", "AS", "MP", "DA", "BI"]);
+    const haveSt = new Set((((R.state_counts || {}).all || []).length ? R.state_counts.all : (R.top_states || [])).map((g) => g.st));
+    const zeroStates = key === "student" ? d.states.map((x) => x.st).filter((st) => !NOT50.has(st) && !haveSt.has(st)).sort((a, b) => ((byCode[a] || {}).state || a).localeCompare((byCode[b] || {}).state || b)) : [];
+    const leaderCard = `<div class="card">${key === "student" ? `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Top states by schools</div><div class="sec-note">${fmt(50 - zeroStates.length)} of 50 states</div></div>` : `<div class="card-title">States with the most ${noun}-reported schools</div>`}<div class="ranked" style="margin-top:6px">${(key === "student" ? (((R.state_counts || {}).all || []).length ? R.state_counts.all : (R.top_states || [])) : (R.top_states || [])).map((g) => `<div class="row"${key === "student" ? "" : ` data-go="gaps?state=${g.st}"`}><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}${key === "student" ? zeroStates.map((st) => `<div class="row zero"><span class="n">${esc((byCode[st] || {}).state || st)}</span><span class="v">0 <small>schools</small></span></div>`).join("") : ""}</div></div>`;
     // Students (Sadie, Dec 8, 2026): reports since launch, Pace and the state leaderboard share one three-column row
     const body = (key === "student"
       ? spike + stateTracker + srcCards + `<div class="grid3 srow" style="grid-column:1/-1">${cumCardS}${weeklyCard}${leaderCard}</div>`
