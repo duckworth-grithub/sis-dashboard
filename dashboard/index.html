@@ -1039,12 +1039,10 @@
     const fullW = (R.weekly || []).filter((w) => !w.partial && w.reports > 0), wA = fullW[fullW.length - 1], wB = fullW[fullW.length - 2];
     const growth = wA && wB && wB.reports ? Math.round(100 * (wA.reports - wB.reports) / wB.reports) : null;
     const last4 = fullW.slice(-4), avg4 = last4.length ? last4.reduce((a, w) => a + w.reports, 0) / last4.length : 0;
-    const wksLeft = ((d.velocity || {}).pace || {}).weeks_left, projected = wksLeft != null ? Math.round((R.valid_reports || 0) + avg4 * wksLeft) : null;
     const nStates = ((R.states || []).filter((st) => !["DC", "PR", "GU", "VI", "AS", "MP", "DA", "BI"].includes(st))).length;
     const tiles = key === "student"
       ? tile("Valid student reports", fmt(R.valid_reports), `this week ${fmt(R.this_week)} · last week ${fmt(R.last_week)}`) +
         tile("Students per week, 4-week average", fmt(Math.round(avg4)), wA && wB ? `last full week ${fmt(wA.reports)}, ${growth > 0 ? "+" : ""}${growth}% vs the week before` : "needs two full weeks") +
-        tile(`On pace for ${mdy(((d.velocity || {}).pace || {}).target_date || "")}`, projected == null ? "—" : fmt(projected), `student reports by then at the 4-week average · ${wksLeft} weeks left`) +
         tile("Schools with a student report", fmt(R.schools), `in ${fmt(nStates)} of 50 states · this week ${fmt(R.schools_this_week)}`)
       : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
         tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
