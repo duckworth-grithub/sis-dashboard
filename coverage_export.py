@@ -902,8 +902,8 @@ def main():
     def in_window(r, lo, hi):
         return r["recorded_at"] and lo <= r["recorded_at"].date() <= hi
     d7, d14 = (now - timedelta(days=6)).date(), (now - timedelta(days=13)).date()
-    by_state_now = collections.Counter(r["state_name"] for r in responses if r["valid"] and in_window(r, d7, now.date()))
-    by_state_prev = collections.Counter(r["state_name"] for r in responses if r["valid"] and in_window(r, d14, d7 - timedelta(days=1)))
+    by_state_now = collections.Counter(r["state_name"] for r in responses if r["valid"] and pif(r) and in_window(r, d7, now.date()))      # educator + librarian lane
+    by_state_prev = collections.Counter(r["state_name"] for r in responses if r["valid"] and pif(r) and in_window(r, d14, d7 - timedelta(days=1)))
     spikes = []
     for st_name, n in by_state_now.items():
         prev = by_state_prev.get(st_name, 0)
@@ -911,7 +911,7 @@ def main():
             spikes.append((n / max(prev, 1), st_name, n, prev))
     if spikes:
         ratio, st_name, n, prev = max(spikes)
-        rs_st = [r for r in responses if r["valid"] and r["state_name"] == st_name and in_window(r, d7, now.date())]
+        rs_st = [r for r in responses if r["valid"] and pif(r) and r["state_name"] == st_name and in_window(r, d7, now.date())]
         top_d = collections.Counter(by_id[r["ncessch"]].get("district") or "" for r in rs_st if r["ncessch"]).most_common(1)
         top_c = collections.Counter(by_id[r["ncessch"]].get("city") or "" for r in rs_st if r["ncessch"]).most_common(1)
         city = top_c[0][0] if top_c and top_c[0][0] else ""
