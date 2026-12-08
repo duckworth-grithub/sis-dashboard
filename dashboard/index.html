@@ -1079,7 +1079,6 @@
     if (key === "student") renderStudentBand();
     const tiles = key === "student"
       ? tile("Valid student reports", fmt(R.valid_reports), `this week ${fmt(R.this_week)} · last week ${fmt(R.last_week)}`) +
-        tile("Schools with a student report", fmt(R.schools), `in ${fmt(nStates)} of 50 states · this week ${fmt(R.schools_this_week)}`) +
         tile("Student reports per school, average", perSchool == null ? "—" : perSchool.toFixed(1), PS.median != null ? `median ${fmt(PS.median)} · most from one school ${fmt(PS.max)}` : "valid reports ÷ schools with a report")
       : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
         tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
