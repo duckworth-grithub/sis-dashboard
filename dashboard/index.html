@@ -1076,15 +1076,13 @@
     const st = [["Survey starts", sfn.starts, "#8FC49B"], ["Completions", sfn.completes, "#5C9F6F"], ["Matched to NCES", sfn.valid, "#2C7A4B"], ["New schools", sfn.new_schools, "#1E4034"]].filter((x) => x[1] != null);
     const fmax = Math.max(1, ...st.map((x) => x[1]));
     el.innerHTML = `<div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:700">Last 30 days</span><span class="sec-note">student survey</span></div>
-      <div class="srcs" style="gap:6px">${st.map(([l, n2, col]) => `<div style="align-items:center;gap:10px"><span style="color:var(--slate);width:124px;flex-shrink:0">${l}</span><span style="flex:1;height:8px;background:var(--track);border-radius:999px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(2, Math.round(100 * n2 / fmax))}%;background:${col};border-radius:999px"></i></span><b style="width:64px;text-align:right">${fmt(n2)}</b></div>`).join("")}</div>
-      <div class="sub12" style="margin-top:8px">New schools = the school's first student report ever.</div></div>
+      <div class="srcs" style="gap:6px">${st.map(([l, n2, col]) => `<div style="align-items:center;gap:10px"><span style="color:var(--slate);width:124px;flex-shrink:0">${l}</span><span style="flex:1;height:8px;background:var(--track);border-radius:999px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(2, Math.round(100 * n2 / fmax))}%;background:${col};border-radius:999px"></i></span><b style="width:64px;text-align:right">${fmt(n2)}</b></div>`).join("")}</div></div>
     <div class="review"><div style="width:100%"><div style="font-size:13px;font-weight:700">${esc(d.cycle.name)}</div>
       <div style="display:flex;gap:28px;margin-top:10px;flex-wrap:wrap">
         <div><div class="stat28">${fmt(sfc.starts)}</div><div class="sub12">started</div></div>
         <div class="phone-hide"><div class="stat28">${fmt(sfc.completes)}</div><div class="sub12">completed</div></div>
         <div><div class="stat28">${fmt(sfc.valid)}</div><div class="sub12">NCES matched</div></div>
-        <div><div class="stat28">${fmt(sfc.new_schools)}</div><div class="sub12">new schools</div></div></div>
-      <div class="sub12" style="margin-top:12px">${pct(sfc.conv_start_complete)} of starts complete · ${pct(sfc.conv_complete_valid)} of completions match a school · ${pct(sfc.conv_valid_new)} of matched reports are a school's first.</div></div></div>`;
+        <div><div class="stat28">${fmt(sfc.new_schools)}</div><div class="sub12">new schools</div></div></div></div></div>`;
   }
   function rolePage(key, tilesId, bodyId, noun) {
     const R = (c.by_role || {})[key] || {};
