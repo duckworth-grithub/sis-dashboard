@@ -639,6 +639,9 @@ def main():
         lv3 = lambda sid: ("mshs" if by_id.get(sid, {}).get("level") in ("middle", "high") else "elementary" if by_id.get(sid, {}).get("level") == "elementary" else "other")
         per_sch = collections.Counter(r["ncessch"] for r in rs if r["ncessch"])
         by_role[role]["schools_5plus"] = sum(1 for v in per_sch.values() if v >= 5)        # enough responses for a school memo (IRB rule of 5)
+        by_role[role]["per_school"] = {"mean": round(len(rs) / len(per_sch), 2) if per_sch else None,
+                                       "median": statistics.median(per_sch.values()) if per_sch else None,
+                                       "max": max(per_sch.values()) if per_sch else None}   # how many reports a school tends to send (Sadie, Dec 8, 2026)
         by_role[role]["schools_this_week"] = len({r["ncessch"] for r in rs if r["ncessch"] and r["week"] == str(this_wk)})
         by_role[role]["schools_last_week"] = len({r["ncessch"] for r in rs if r["ncessch"] and r["week"] == str(last_wk)})
         by_role[role]["valid_by_level"] = dict(collections.Counter(lv3(r["ncessch"]) for r in rs if r["ncessch"]))

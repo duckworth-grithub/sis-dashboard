@@ -419,6 +419,7 @@
 
   <div class="page" id="page-student">
     <h2 class="ph">Students</h2><p class="pd">Teens report on their own middle or high school. Student reports are tracked here on their own and do not count toward the coverage figures on the other tabs.</p>
+    <div class="band" id="studentBand" style="margin-top:12px"></div>
     <div class="grid3" id="studentTiles"></div>
     <div class="grid2" id="studentBody"></div>
   </div>
@@ -1041,16 +1042,38 @@
     const growth = wA && wB && wB.reports ? Math.round(100 * (wA.reports - wB.reports) / wB.reports) : null;
     const last4 = fullW.slice(-4), avg4 = last4.length ? last4.reduce((a, w) => a + w.reports, 0) / last4.length : 0;
     const nStates = ((R.states || []).filter((st) => !["DC", "PR", "GU", "VI", "AS", "MP", "DA", "BI"].includes(st))).length;
+    const PS = R.per_school || {}, perSchool = R.schools ? (R.valid_reports || 0) / R.schools : null;
+    if (key === "student" && $("#studentBand")) $("#studentBand").innerHTML = P ? `<div><div class="band-top"><span class="band-kicker">Students since launch</span></div><div class="sub12" style="color:var(--light)">${PEND}.</div></div>` : `
+      <div>
+        <div class="band-top"><span class="band-kicker">Students since launch</span></div>
+        <div class="headrow"><div class="hero">${fmt(R.valid_reports)}</div>
+        <div class="ctx" style="margin-top:10px;max-width:none">student reports from <b>${fmt(R.schools)}</b> schools in <b>${fmt(nStates)}</b> states since ${mdy((d.cycle.start || "").slice(0, 10))}.</div></div>
+        <div class="legend" style="align-items:flex-end"><div style="display:flex;gap:28px;flex-wrap:wrap">
+          <div><div class="stat28" style="color:#FFFFFF">${perSchool == null ? "—" : perSchool.toFixed(1)}</div><div class="sub12" style="color:var(--light)">reports per school, average</div></div>
+          <div><div class="stat28" style="color:#FFFFFF">${fmt(Math.round(avg4))}</div><div class="sub12" style="color:var(--light)">per week, 4-week average</div></div>
+          <div><div class="stat28" style="color:#FFFFFF">${wA ? fmt(wA.reports) : "—"}</div><div class="sub12" style="color:var(--light)">last full week${growth == null ? "" : `, ${growth > 0 ? "+" : ""}${growth}% vs the week before`}</div></div></div>
+          <span class="wk" data-tip="<b>This week so far</b><br>${fmt(R.this_week)} student reports from ${fmt(R.schools_this_week)} schools · last week ${fmt(R.last_week)}"><b>+${fmt(R.this_week)}</b> this week</span></div>
+      </div>`;
     const tiles = key === "student"
       ? tile("Valid student reports", fmt(R.valid_reports), `this week ${fmt(R.this_week)} · last week ${fmt(R.last_week)}`) +
-        tile("Students per week, 4-week average", fmt(Math.round(avg4)), wA && wB ? `last full week ${fmt(wA.reports)}, ${growth > 0 ? "+" : ""}${growth}% vs the week before` : "needs two full weeks") +
-        tile("Schools with a student report", fmt(R.schools), `in ${fmt(nStates)} of 50 states · this week ${fmt(R.schools_this_week)}`)
+        tile("Schools with a student report", fmt(R.schools), `in ${fmt(nStates)} of 50 states · this week ${fmt(R.schools_this_week)}`) +
+        tile("Student reports per school, average", perSchool == null ? "—" : perSchool.toFixed(1), PS.median != null ? `median ${fmt(PS.median)} · most from one school ${fmt(PS.max)}` : "valid reports ÷ schools with a report")
       : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
         tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
         tile(`${noun[0].toUpperCase() + noun.slice(1)} reports this week`, fmt(R.this_week), `last week ${fmt(R.last_week)}`);
     const lvls = Object.entries(R.by_level || {}).filter(([l, n2]) => n2 > 0);
     const wkR = R.weekly || [], rmx = Math.max(1, ...wkR.map((w) => w.reports));
-    const weeklyCard = `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">${noun[0].toUpperCase() + noun.slice(1)} reports per week</div>
+    // Students: a Pace card like the Overview's (Sadie, Dec 8, 2026): reports per week, dashed 4-week average, where this pace lands by the target date
+    const wkS = wkR.slice(-12), wksLeftS = ((d.velocity || {}).pace || {}).weeks_left, sch4 = last4.length ? last4.reduce((a, w) => a + (w.schools || 0), 0) / last4.length : 0;
+    const projS = wksLeftS != null && fullW.length ? Math.round((R.valid_reports || 0) + avg4 * wksLeftS) : null;
+    const paceCardS = `<div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Pace</div><div class="sec-note">student reports per week · ${wkS.length} weeks</div></div>
+        <div class="pace-stats">
+          <div><div class="stat28" style="color:var(--study)">${projS == null ? "—" : fmt(projS)}</div><div class="sub12">student reports by ${my(TARGET)} at this pace${fullW.length ? ` (${fmt(Math.round(avg4))}/wk)` : ""}</div></div>
+          <div><div class="stat28">${fmt(Math.round(sch4))}</div><div class="sub12">schools reached per week, 4-week average</div></div>
+        </div>
+        ${weekLine(wkS, (w) => w.reports, (w) => `${fmt(w.reports)} valid student reports · ${fmt(w.schools || 0)} schools`, fullW.length ? avg4 : null)}
+        <div class="sub12" style="margin-top:8px">Dashed line: average of the last ${last4.length} full week${last4.length === 1 ? "" : "s"}. Open dot: this week so far. Students must be 13 or older, so student reports are MS/HS by definition.</div></div>`;
+    const weeklyCard = key === "student" ? paceCardS : `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">${noun[0].toUpperCase() + noun.slice(1)} reports per week</div>
         ${weekLine(wkR, (w) => w.reports, (w) => `${fmt(w.reports)} valid ${noun} reports`)}
         <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
     const stateTracker = stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
