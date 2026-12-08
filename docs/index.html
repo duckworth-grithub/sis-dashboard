@@ -783,7 +783,8 @@
     : `* Homepage loads = screensinschools.org front page from CloudFront, ${visCover}; includes crawlers. The asterisk goes away once 30 days are in.`;
   $("#stripNote").hidden = true;
   const fmax = Math.max(1, ...stages.map((x) => x[1]));
-  const bySv = dq.by_survey || {}, svOrder = [["student", "Students", "#C3E5CB"], ["educator", "Educators", "#5C9F6F"], ["librarian", "Librarians", "#1E4034"]].filter(([k]) => bySv[k]);
+  // cycle strip: educator and librarian reports only (students are their own lane since Dec 8, 2026; see the Students tab)
+  const bySv = dq.by_survey || {}, svOrder = [["educator", "Educators", "#5C9F6F"], ["librarian", "Librarians", "#1E4034"]].filter(([k]) => bySv[k]);
   const svTotal = Math.max(1, svOrder.reduce((a, [k]) => a + (bySv[k].valid || 0), 0));
   function renderStrip() {
   $("#strip").innerHTML = P ? `<div><span style="font-size:13px;font-weight:700">Last 30 days</span><div class="sub12">${PEND}.</div></div><div class="review"><div><div style="font-size:13px;font-weight:700">${esc(d.cycle.name)}</div><div class="sub12">${PEND}.</div></div></div>`
