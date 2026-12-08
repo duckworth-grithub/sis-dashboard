@@ -1098,13 +1098,13 @@
     // Students callout row (Sadie, Dec 8, 2026): the Overview's three callouts, students only: reports per day since launch, biggest state jump this week, reports per school
     const sdays = (R.daily || []), cyc0s = (d.cycle && d.cycle.start || "").slice(0, 10), sinceS = cyc0s ? sdays.filter((x) => x.date >= cyc0s) : [], shownS = sinceS.length >= 3 ? sinceS : sdays.slice(-30);
     const perDayS = shownS.length ? shownS.reduce((a, b) => a + (b.valid || 0), 0) / shownS.length : 0;
-    const dailyS = `<div class="card action callout"><div class="sec-note"><b style="color:var(--ink)">${fmt(Math.round(perDayS))}</b> student reports per day ${sinceS.length >= 3 ? "since launch" : "over the last 30 days"}</div>${dailyChart(sdays, "student")}</div>`;
+    const dailyS = `<div class="card callout"><div class="sec-note"><b style="color:var(--ink)">${fmt(Math.round(perDayS))}</b> student reports per day ${sinceS.length >= 3 ? "since launch" : "over the last 30 days"}</div>${dailyChart(sdays, "student")}</div>`;
     const J = R.state_jump, spA = (R.spike || {}).all;
-    const jumpS = `<div class="card action callout" data-go="${J ? `gaps?state=${J.st}` : spA ? `gaps?state=${spA.st}` : "gaps"}"><div class="sec-note">biggest state jump this week · new schools</div>${J
+    const jumpS = `<div class="card callout"><div class="sec-note">biggest state jump this week · new schools</div>${J
       ? `<div class="spikeblk">${stateShape(J.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(J.state)}</div><div class="b pretty" style="margin-top:4px"><b style="color:var(--ink)">${fmt(J.new_schools_7d)}</b> new schools in the last 7 days (${fmt(J.new_schools_prev)} the week before), from <b style="color:var(--ink)">${fmt(J.n)}</b> reports. <b style="color:var(--ink)">${fmt(J.schools_total)}</b> schools so far.</div></div>`
       : `<div class="sub12" style="margin-top:8px">No state added 3+ new schools in the last 7 days.${spA ? ` Most reports: <b style="color:var(--ink)">${esc(spA.state)}</b>, ${fmt(spA.n)}.` : ""}</div>`}</div>`;
     const dotsOf = (val, n) => `<div style="display:flex;gap:10px;align-items:center">${Array.from({ length: n }, (_, i) => { const f = Math.max(0, Math.min(1, val - i)); return `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true"><defs><clipPath id="psd${i}"><rect x="0" y="0" width="${(30 * f).toFixed(1)}" height="30"/></clipPath></defs><circle cx="15" cy="15" r="13" fill="var(--track)"/><circle cx="15" cy="15" r="13" fill="var(--study)" clip-path="url(#psd${i})"/></svg>`; }).join("")}</div>`;
-    const perSchoolS = `<div class="card action callout"><div class="sec-note">reports per school, average</div>
+    const perSchoolS = `<div class="card callout"><div class="sec-note">reports per school, average</div>
       <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px"><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div class="stat40" style="line-height:1">${perSchool == null ? "—" : perSchool.toFixed(1)}</div>${perSchool == null ? "" : dotsOf(perSchool, Math.max(4, Math.ceil(perSchool)))}</div>
       <div class="sub12">${PS.median != null ? `median ${fmt(PS.median)}` : ""}${PS.max ? ` · max ${fmt(PS.max)}` : ""}</div></div></div>`;
     const tiles = key === "student" ? dailyS + jumpS + perSchoolS
