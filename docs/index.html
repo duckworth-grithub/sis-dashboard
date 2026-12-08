@@ -1035,13 +1035,17 @@
   function rolePage(key, tilesId, bodyId, noun) {
     const R = (c.by_role || {})[key] || {};
     if (P) { $("#" + tilesId).innerHTML = tile(`Schools with a ${noun} report this cycle`, PEND, "") ; $("#" + bodyId).innerHTML = pendCard(`${noun[0].toUpperCase() + noun.slice(1)} reports per week`) + pendCard(`States with the most ${noun}-reported schools`); return; }
+    // Students tab (Sadie, Dec 8, 2026): the lane's goal is as many students as possible, so the tiles are volume, pace, projection and reach
     const fullW = (R.weekly || []).filter((w) => !w.partial && w.reports > 0), wA = fullW[fullW.length - 1], wB = fullW[fullW.length - 2];
     const growth = wA && wB && wB.reports ? Math.round(100 * (wA.reports - wB.reports) / wB.reports) : null;
+    const last4 = fullW.slice(-4), avg4 = last4.length ? last4.reduce((a, w) => a + w.reports, 0) / last4.length : 0;
+    const wksLeft = ((d.velocity || {}).pace || {}).weeks_left, projected = wksLeft != null ? Math.round((R.valid_reports || 0) + avg4 * wksLeft) : null;
+    const nStates = ((R.states || []).filter((st) => !["DC", "PR", "GU", "VI", "AS", "MP", "DA", "BI"].includes(st))).length;
     const tiles = key === "student"
       ? tile("Valid student reports", fmt(R.valid_reports), `this week ${fmt(R.this_week)} · last week ${fmt(R.last_week)}`) +
-        tile("Schools with a student report", fmt(R.schools), `this week ${fmt(R.schools_this_week)} · last week ${fmt(R.schools_last_week)}`) +
-        tile("Schools with 5+ student reports", fmt(R.schools_5plus), "enough responses for a school memo") +
-        tile("Week-over-week growth", growth == null ? "—" : `${growth > 0 ? "+" : ""}${growth}%`, wA && wB ? `last full week ${fmt(wA.reports)} vs ${fmt(wB.reports)} before` : "needs two full weeks")
+        tile("Students per week, 4-week average", fmt(Math.round(avg4)), wA && wB ? `last full week ${fmt(wA.reports)}, ${growth > 0 ? "+" : ""}${growth}% vs the week before` : "needs two full weeks") +
+        tile(`On pace for ${mdy(((d.velocity || {}).pace || {}).target_date || "")}`, projected == null ? "—" : fmt(projected), `student reports by then at the 4-week average · ${wksLeft} weeks left`) +
+        tile("Schools with a student report", fmt(R.schools), `in ${fmt(nStates)} of 50 states · this week ${fmt(R.schools_this_week)}`)
       : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
         tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
         tile(`${noun[0].toUpperCase() + noun.slice(1)} reports this week`, fmt(R.this_week), `last week ${fmt(R.last_week)}`);
@@ -1052,8 +1056,13 @@
         <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
     const stateTracker = stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
     const srcCards = key === "student" ? sourceCards(SRC.student, "student", false) : "";
+    let cs = 0;
+    const cumS = (R.daily || []).map((x) => { cs += x.valid || 0; return { ...x, cs }; });
+    const cumCardS = key === "student" ? `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Student reports since launch</div>
+        ${linesChart(cumS, [{ name: "valid student reports", val: (x) => x.cs }], (x) => mdy(x.date), (x) => `${fmt(x.cs)} student reports so far · ${fmt(x.valid)} that day`)}
+        <div class="sub12" style="margin-top:10px">Cumulative valid student reports since ${mdy((d.cycle.start || "").slice(0, 10))}. The steeper the curve, the faster students are coming in.</div></div>` : "";
     const spike = R.spike && key !== "student" ? spikeCard((R.spike || {}).all, "mshs", noun) : "";   // Sadie: no state card on Students
-    const body = spike + (key === "student" ? stateTracker + srcCards : "") + weeklyCard + `<div class="card"><div class="card-title">States with the most ${noun}-reported schools</div><div class="ranked" style="margin-top:6px">${(R.top_states || []).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`
+    const body = spike + (key === "student" ? stateTracker + srcCards + cumCardS : "") + weeklyCard + `<div class="card"><div class="card-title">States with the most ${noun}-reported schools</div><div class="ranked" style="margin-top:6px">${(R.top_states || []).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`
       + `<div style="grid-column:1/-1">${spikesCard(`${noun[0].toUpperCase() + noun.slice(1)} spikes in the last ${SPK.window_days} days`, key)}</div>`;
     $("#" + tilesId).innerHTML = tiles; $("#" + bodyId).innerHTML = body;
   }
