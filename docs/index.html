@@ -1105,17 +1105,23 @@
     // Students: a Pace card like the Overview's (Sadie, Dec 8, 2026): reports per week, dashed 4-week average, where this pace lands by the target date
     const wkS = wkR.slice(-12), wksLeftS = ((d.velocity || {}).pace || {}).weeks_left, sch4 = last4.length ? last4.reduce((a, w) => a + (w.schools || 0), 0) / last4.length : 0;
     const projS = wksLeftS != null && fullW.length ? Math.round((R.valid_reports || 0) + avg4 * wksLeftS) : null;
-    const paceCardS = `<div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Pace</div><div class="sec-note">student reports per week · ${wkS.length} weeks</div></div>
+    const new4 = last4.length ? last4.reduce((a, w) => a + (w.new_schools || 0), 0) / last4.length : 0;
+    const paceCardS = `<div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Pace</div><div class="sec-note">student reports and new schools per week · ${wkS.length} weeks</div></div>
         <div class="pace-stats">
           <div><div class="stat28" style="color:var(--study)">${projS == null ? "—" : fmt(projS)}</div><div class="sub12">student reports by ${my(TARGET)} at this pace${fullW.length ? ` (${fmt(Math.round(avg4))}/wk)` : ""}</div></div>
-          <div><div class="stat28">${fmt(Math.round(sch4))}</div><div class="sub12">schools reached per week, 4-week average</div></div>
+          <div><div class="stat28">${fmt(Math.round(new4))}</div><div class="sub12">new schools per week, 4-week average</div></div>
         </div>
-        ${weekLine(wkS, (w) => w.reports, (w) => `${fmt(w.reports)} valid student reports · ${fmt(w.schools || 0)} schools`, fullW.length ? avg4 : null)}
-        <div class="sub12" style="margin-top:8px">Dashed line: average of the last ${last4.length} full week${last4.length === 1 ? "" : "s"}. Open dot: this week so far. Students must be 13 or older, so student reports are MS/HS by definition.</div></div>`;
+        ${linesChart(wkS, [{ name: "reports", val: (w) => w.reports }, { name: "new schools", val: (w) => w.new_schools || 0 }], (w) => mdy(w.week_start), (w) => `${fmt(w.reports)} valid student reports · ${fmt(w.new_schools || 0)} new schools`)}
+        <div class="sub12" style="margin-top:8px">Dark line: valid student reports. Light line: new schools (the school's first student report). Open dot: this week so far.</div></div>`;
     const weeklyCard = key === "student" ? paceCardS : `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">${noun[0].toUpperCase() + noun.slice(1)} reports per week</div>
         ${weekLine(wkR, (w) => w.reports, (w) => `${fmt(w.reports)} valid ${noun} reports`)}
         <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
-    const stateTracker = stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
+    // Students (Sadie, Dec 8, 2026): no standing states card; instead, for 24 hours after a state's first-ever student report, a card saying so
+    const fresh = key === "student" ? (R.state_firsts || []).filter((x) => x.at && (new Date(d.generated_at) - new Date(x.at)) < 24 * 3600 * 1000) : [];
+    const firstStateCard = fresh.length ? `<div class="card action callout" style="grid-column:1/-1"><div class="sec-note">new on the map</div>${fresh.map((x) => {
+      const t = new Date(x.at), when = t.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
+      return `<div class="spikeblk">${stateShape(x.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(x.state)}</div><div class="b pretty" style="margin-top:4px">First student report from <b style="color:var(--ink)">${esc(x.state)}</b>, ${when}.</div></div>`; }).join("")}</div>` : "";
+    const stateTracker = key === "student" ? firstStateCard : stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
     const srcCards = key === "student" ? sourceCards(SRC.student, "student", false) : "";
     let cs = 0;
     const cumS = (R.daily || []).map((x) => { cs += x.valid || 0; return { ...x, cs }; });
