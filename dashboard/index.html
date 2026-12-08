@@ -296,7 +296,7 @@
   .spk-badge.ok { background: var(--ground); color: var(--study); }
   .spk-badge.warn { background: #FBE9D0; color: #8A4B08; }
   .spk-badge.tag { background: var(--track); color: var(--slate); }
-  .srcrow { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+  .srcrow { display: grid; grid-template-columns: minmax(0, 1fr) 256px; gap: 16px; }
   .srcrow .tablewrap { max-height: 260px; overflow: auto; }
   .srcrow .tablewrap thead th { position: sticky; top: 0; background: var(--card); z-index: 1; }
   .srow .wl { min-height: 84px; margin-top: 8px; }           /* Students three-up row: charts sized to the five-row leaderboard */
@@ -1158,7 +1158,7 @@
       return `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Tagged starts</div>
         <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-top:6px">
           <svg viewBox="0 0 120 120" role="img" style="width:min(100%,200px);height:auto" aria-label="${pct(S.tagged_share)} of student starts carried a utm tag"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="18"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--study)" stroke-width="18" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="var(--chalk)">${pct(S.tagged_share, 0)}</text></svg>
-          <div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--slate)"><span><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(S.tagged_share)}</b></span><span><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - (S.tagged_share || 0))}</b></span></div></div>
+          <div style="display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--slate);white-space:nowrap"><span><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(S.tagged_share)}</b></span><span><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - (S.tagged_share || 0))}</b></span></div></div>
         </div>`; })();
     const srcCards = key === "student" ? `<div class="srcrow" style="grid-column:1/-1">${sourceCards(SRC.student, "student", false).replace('<div class="card" style="grid-column:1/-1">', '<div class="card">')}${pieCard}</div>` : "";
     let cs = 0;
