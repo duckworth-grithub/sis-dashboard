@@ -1181,7 +1181,21 @@ def main():
                 "new_mshs": (f.get("by_level_new") or {}).get("middle", 0) + (f.get("by_level_new") or {}).get("high", 0), "new_mshs_nces": f.get("new_mshs_nces", 0),
                 "conv_visit_start": pct(starts_in, vis) if vis else None, "conv_start_complete": f["conv_start_complete"],
                 "conv_complete_valid": f["conv_complete_valid"], "conv_valid_new": f["conv_valid_new"]}
-    funnel_data = {"cycle": funnel_block(in_cycle_pif), "last_4w": funnel_block([r for r in recent if pif(r)], four_wk_start), "visits_loaded": bool(plaus or traffic),
+    # Students funnel (Sadie, Dec 8, 2026): the Overview strip for the student lane. "New schools" = the school's first valid student report
+    # (students have no coverage_rank), counted in the same window as the starts.
+    stu_rows = [r for r in in_cycle if r["survey"] == "student"]
+    stu_first = {}
+    for r in sorted((r for r in stu_rows if r["valid"] and r["ncessch"]), key=lambda r: r["recorded_at"] or now):
+        stu_first.setdefault(r["ncessch"], r["recorded_at"])
+    def stu_funnel(rs, since=None):
+        comp = [r for r in rs if r["finished"] and r["distribution_channel"] != "preview"]
+        val = [r for r in comp if r["valid"]]
+        new = sum(1 for t in stu_first.values() if t and (since is None or t.date() >= since))
+        return {"starts": len(rs), "completes": len(comp), "valid": len(val), "matched": sum(1 for r in val if r["ncessch"]), "new_schools": new,
+                "window_days": ((now.date() - (since or cycle_start.date())).days + 1),
+                "conv_start_complete": pct(len(comp), len(rs)), "conv_complete_valid": pct(len(val), len(comp)), "conv_valid_new": pct(new, len(val))}
+    funnel_student = {"cycle": stu_funnel(stu_rows), "last_4w": stu_funnel([r for r in stu_rows if r["recorded_at"] and r["recorded_at"].date() >= four_wk_start], four_wk_start)}
+    funnel_data = {"student": funnel_student, "cycle": funnel_block(in_cycle_pif), "last_4w": funnel_block([r for r in recent if pif(r)], four_wk_start), "visits_loaded": bool(plaus or traffic),
                    "traffic": {"source": "plausible", "site": plaus["site"], "daily": plaus["daily"]} if plaus else None}
 
     # data quality
