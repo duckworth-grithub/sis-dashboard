@@ -484,7 +484,8 @@
   const byCode = {}; d.states.forEach((s) => (byCode[s.st] = s));
 
   // ---- header
-  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["quality", "Data quality"], ["plan", "Emails"]];
+  const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["plan", "Emails"]];
+  const PAGES = TABS.concat([["quality", "Data quality"]]);   // Data quality left the menu (Sadie, Dec 8, 2026); it still opens from the links that point at it
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   $("#secMenu").innerHTML = TABS.map(([k, l]) => `<button role="menuitem" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   const secMenu = $("#secMenu"), secPick = $("#secPick");
@@ -495,7 +496,7 @@
   function show(tab, params = {}) {
     document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.id === "page-" + tab));
     document.querySelectorAll("#tabs button, #secMenu button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
-    const cur = TABS.find(([k]) => k === tab); if (cur) $("#secPickLabel").textContent = cur[1];
+    const cur = PAGES.find(([k]) => k === tab); if (cur) $("#secPickLabel").textContent = cur[1];
     if (tab === "gaps" && params.state) { $("#stateSearch").value = params.state; renderStates(); }
     if (tab === "bystate" && params.state) { $("#rosterState").value = params.state; if (typeof rvFromHash === "function") rvFromHash(params); loadRoster(params.state); }
     if (tab === "educator" && typeof renderEducators === "function") { const lv = params.level === "elementary" ? "elementary" : "all"; if (lv !== eduLevel) { eduLevel = lv; renderEducators(); } }
@@ -506,7 +507,7 @@
     if (target.endsWith(".csv") || target.endsWith(".md")) { window.location.href = target; return; }
     let [tab, q] = target.split("?");
     if (tab === "elementary") { tab = "educator"; q = "level=elementary"; }   // old links
-    if (!TABS.some(([k]) => k === tab)) tab = "overview";
+    if (!PAGES.some(([k]) => k === tab)) tab = "overview";
     const params = Object.fromEntries(new URLSearchParams(q || ""));
     location.hash = tab + (q ? "?" + q : "");
     show(tab, params);
@@ -1102,10 +1103,10 @@
     const jumpS = `<div class="card action callout" data-go="${J ? `gaps?state=${J.st}` : spA ? `gaps?state=${spA.st}` : "gaps"}"><div class="sec-note">biggest state jump this week · new schools with a student report</div>${J
       ? `<div class="spikeblk">${stateShape(J.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(J.state)}</div><div class="b pretty" style="margin-top:4px"><b style="color:var(--ink)">${fmt(J.new_schools_7d)}</b> schools sent their first student report in the last 7 days (${fmt(J.new_schools_prev)} the week before), from <b style="color:var(--ink)">${fmt(J.n)}</b> reports. Students have now reported <b style="color:var(--ink)">${fmt(J.schools_total)}</b> schools here.</div></div>`
       : `<div class="sub12" style="margin-top:8px">No state added 3 or more schools with a first student report in the last 7 days.${spA ? ` Most student reports this week: <b style="color:var(--ink)">${esc(spA.state)}</b> with ${fmt(spA.n)}.` : ""}</div>`}</div>`;
-    const BK = PS.buckets || {}, bkRows = [["1", "1 report"], ["2_4", "2–4"], ["5_9", "5–9"], ["10plus", "10+"]], bkMax = Math.max(1, ...bkRows.map(([k]) => BK[k] || 0));
-    const perSchoolS = `<div class="card action callout"><div class="sec-note"><b style="color:var(--ink)">${perSchool == null ? "—" : perSchool.toFixed(1)}</b> student reports per school, average${PS.median != null ? ` · median ${fmt(PS.median)}` : ""}</div>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;font-size:13px">${bkRows.map(([k, l]) => `<div style="display:flex;align-items:center;gap:10px"><span style="color:var(--slate);width:64px;flex-shrink:0">${l}</span><span style="flex:1;height:8px;background:var(--track);border-radius:999px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(2, Math.round(100 * (BK[k] || 0) / bkMax))}%;background:var(--study);border-radius:999px"></i></span><b style="width:48px;text-align:right">${fmt(BK[k] || 0)}</b></div>`).join("")}</div>
-      <div class="sub12">schools by how many student reports they have sent${PS.max ? ` · most from one school ${fmt(PS.max)}` : ""}</div></div>`;
+    const dotsOf = (val, n) => `<div style="display:flex;gap:8px;align-items:center">${Array.from({ length: n }, (_, i) => { const f = Math.max(0, Math.min(1, val - i)); return `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><defs><clipPath id="psd${i}"><rect x="0" y="0" width="${(30 * f).toFixed(1)}" height="30"/></clipPath></defs><circle cx="15" cy="15" r="13" fill="var(--track)"/><circle cx="15" cy="15" r="13" fill="var(--study)" clip-path="url(#psd${i})"/></svg>`; }).join("")}</div>`;
+    const perSchoolS = `<div class="card action callout"><div class="sec-note">student reports per school, average</div>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:2px"><div class="stat40" style="line-height:1">${perSchool == null ? "—" : perSchool.toFixed(1)}</div>${perSchool == null ? "" : dotsOf(perSchool, Math.max(4, Math.ceil(perSchool)))}</div>
+      <div class="sub12">${PS.median != null ? `median ${fmt(PS.median)}` : ""}${PS.max ? ` · most from one school ${fmt(PS.max)}` : ""}</div></div>`;
     const tiles = key === "student" ? dailyS + jumpS + perSchoolS
       : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
         tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
@@ -1139,7 +1140,11 @@
         ${linesChart(cumS, [{ name: "valid student reports", val: (x) => x.cs }], (x) => mdy(x.date), (x) => `${fmt(x.cs)} student reports so far · ${fmt(x.valid)} that day`)}
         <div class="sub12" style="margin-top:10px">Cumulative valid student reports since ${mdy((d.cycle.start || "").slice(0, 10))}. The steeper the curve, the faster students are coming in.</div></div>` : "";
     const spike = R.spike && key !== "student" ? spikeCard((R.spike || {}).all, "mshs", noun) : "";   // Sadie: no state card on Students
-    const body = spike + (key === "student" ? stateTracker + srcCards + cumCardS : "") + weeklyCard + `<div class="card"><div class="card-title">States with the most ${noun}-reported schools</div><div class="ranked" style="margin-top:6px">${(R.top_states || []).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`
+    const leaderCard = `<div class="card"><div class="card-title">States with the most ${noun}-reported schools</div><div class="ranked" style="margin-top:6px">${(R.top_states || []).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`;
+    // Students (Sadie, Dec 8, 2026): reports since launch, Pace and the state leaderboard share one three-column row
+    const body = (key === "student"
+      ? spike + stateTracker + srcCards + `<div class="grid3" style="grid-column:1/-1">${cumCardS}${weeklyCard}${leaderCard}</div>`
+      : spike + weeklyCard + leaderCard)
       + `<div style="grid-column:1/-1">${spikesCard(`${noun[0].toUpperCase() + noun.slice(1)} spikes in the last ${SPK.window_days} days`, key)}</div>`;
     $("#" + tilesId).innerHTML = tiles; $("#" + bodyId).innerHTML = body;
   }
