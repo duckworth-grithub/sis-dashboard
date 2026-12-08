@@ -828,7 +828,7 @@
     return `<div class="spk-list">${rows.map((e) => `<div class="spk-row ${e.kind === "utm" ? "utm" : ""}">
         <div class="spk-when">${mdy(e.start)}${e.end !== e.start ? "–" + mdy(e.end) : ""}</div>
         <div class="spk-what">${kindTag(e)}<b${e.kind === "state" && e.st ? ` data-go="bystate?state=${e.st}" style="cursor:pointer"` : ""}>${esc(e.name)}</b>${where(e)}</div>
-        <div class="spk-n"><b>${fmt(e.n)}</b> reports${e.new_schools != null ? ` · <b>${fmt(e.new_schools)}</b> new ${e.new_schools === 1 ? "school" : "schools"}` : ""} <small style="color:var(--muted)">${e.ratio}× usual · ${who(e)}</small></div>
+        <div class="spk-n"><b>${fmt(e.n)}</b> reports${e.new_mshs != null ? ` · <b>${fmt(e.new_mshs)}</b> new MS/HS` : ""} <small style="color:var(--muted)">${e.ratio}× usual · ${who(e)}</small></div>
         <div class="spk-why">${why(e)}</div></div>`).join("")}</div>`;
   };
   const spikesCard = (title, survey) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">${title}</div><div class="sec-note">${SPK_NOTE}</div></div>${spikesList(SPK.events || [], survey)}
