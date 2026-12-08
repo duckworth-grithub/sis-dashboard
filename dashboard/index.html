@@ -295,6 +295,9 @@
   .spk-badge.warn { background: #FBE9D0; color: #8A4B08; }
   .spk-badge.tag { background: var(--track); color: var(--slate); }
   .srcrow { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+  .srow .wl { min-height: 96px; margin-top: 10px; }          /* Students three-up row: charts sized to the five-row leaderboard */
+  .srow .pace-stats { margin-top: 8px; }
+  .srow .ranked .row { padding: 8px 0; }
   @media (max-width: 900px) { .srcrow { grid-template-columns: minmax(0, 1fr); } }
   .spk-list { margin-top: 6px; }
   .spk-row { display: grid; grid-template-columns: 120px 1.1fr 1fr 1.6fr; gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--rule-in); font-size: 14px; }
@@ -1153,7 +1156,7 @@
     const leaderCard = `<div class="card"><div class="card-title">${key === "student" ? "Top states by schools" : `States with the most ${noun}-reported schools`}</div><div class="ranked" style="margin-top:6px">${(key === "student" ? (R.top_states || []).slice(0, 5) : (R.top_states || [])).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`;
     // Students (Sadie, Dec 8, 2026): reports since launch, Pace and the state leaderboard share one three-column row
     const body = (key === "student"
-      ? spike + stateTracker + srcCards + `<div class="grid3" style="grid-column:1/-1">${cumCardS}${weeklyCard}${leaderCard}</div>`
+      ? spike + stateTracker + srcCards + `<div class="grid3 srow" style="grid-column:1/-1">${cumCardS}${weeklyCard}${leaderCard}</div>`
       : spike + weeklyCard + leaderCard)
       + `<div style="grid-column:1/-1">${spikesCard(`${noun[0].toUpperCase() + noun.slice(1)} spikes in the last ${SPK.window_days} days`, key)}</div>`;
     $("#" + tilesId).innerHTML = tiles; $("#" + bodyId).innerHTML = body;
