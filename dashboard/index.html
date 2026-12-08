@@ -300,6 +300,7 @@
   .srow .wl { min-height: 84px; margin-top: 8px; }           /* Students three-up row: charts sized to the five-row leaderboard */
   .srow .pace-stats { margin-top: 6px; }
   .srow .ranked .row { padding: 9px 0; }
+  .srow .ranked { max-height: 196px; overflow-y: auto; padding-right: 8px; }   /* exactly five rows show; the rest scroll */
   .srow .card { display: flex; flex-direction: column; }
   .srow .legend-l, .srow .lgd { margin-top: 6px; }
   @media (max-width: 900px) { .srcrow { grid-template-columns: minmax(0, 1fr); } }
@@ -1114,10 +1115,11 @@
     const jumpS = `<div class="card callout"><div class="sec-note">biggest state jump this week · new schools</div>${J
       ? `<div class="spikeblk">${stateShape(J.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(J.state)}</div><div class="b pretty" style="margin-top:4px"><b style="color:var(--ink)">${fmt(J.new_schools_7d)}</b> new schools in the last 7 days (${fmt(J.new_schools_prev)} the week before), from <b style="color:var(--ink)">${fmt(J.n)}</b> reports. <b style="color:var(--ink)">${fmt(J.schools_total)}</b> schools so far.</div></div>`
       : `<div class="sub12" style="margin-top:8px">No state added 3+ new schools in the last 7 days.${spA ? ` Most reports: <b style="color:var(--ink)">${esc(spA.state)}</b>, ${fmt(spA.n)}.` : ""}</div>`}</div>`;
-    const dotsOf = (val, n) => `<div style="display:flex;gap:10px;align-items:center">${Array.from({ length: n }, (_, i) => { const f = Math.max(0, Math.min(1, val - i)); return `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><defs><clipPath id="psd${i}"><rect x="0" y="0" width="${(30 * f).toFixed(1)}" height="30"/></clipPath></defs><circle cx="15" cy="15" r="13" fill="var(--track)"/><circle cx="15" cy="15" r="13" fill="var(--study)" clip-path="url(#psd${i})"/></svg>`; }).join("")}</div>`;
+    // reports per school as student figures: val of them filled (2.6 = two full, one 60% filled, one empty); Sadie chose students over dots, Dec 8, 2026
+    const dotsOf = (val, n) => `<div style="display:flex;gap:clamp(8px,0.8vw,14px);align-items:flex-end">${Array.from({ length: n }, (_, i) => { const f = Math.max(0, Math.min(1, val - i)), fig = `<circle cx="17" cy="10" r="7"/><path d="M3 34c0-9 6-14 14-14s14 5 14 14z"/>`; return `<svg viewBox="0 0 34 34" style="width:clamp(32px,3.2vw,50px);height:auto;flex-shrink:0" aria-hidden="true"><defs><clipPath id="psd${i}"><rect x="0" y="0" width="${(34 * f).toFixed(1)}" height="34"/></clipPath></defs><g fill="var(--track)">${fig}</g><g fill="var(--study)" clip-path="url(#psd${i})">${fig}</g></svg>`; }).join("")}</div>`;
     const perSchoolS = `<div class="card callout"><div class="sec-note">reports per school, average</div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="stat40 spikest" style="line-height:1.1">${perSchool == null ? "—" : perSchool.toFixed(1)}</div>${perSchool == null ? "" : dotsOf(perSchool, Math.max(4, Math.ceil(perSchool)))}</div>
-      <div class="sub12">${PS.median != null ? `median ${fmt(PS.median)}` : ""}${PS.max ? ` · max ${fmt(PS.max)}` : ""}</div></div></div>`;
+      <div style="flex:1;display:flex;align-items:center;gap:clamp(14px,1.4vw,24px)"><div class="stat40" style="font-size:clamp(34px,3.2vw,50px);line-height:1">${perSchool == null ? "—" : perSchool.toFixed(1)}</div>${perSchool == null ? "" : dotsOf(perSchool, Math.max(4, Math.ceil(perSchool)))}</div>
+      <div class="sub12">${PS.median != null ? `median ${fmt(PS.median)}` : ""}${PS.max ? ` · max ${fmt(PS.max)}` : ""}</div></div>`;
     const tiles = key === "student" ? dailyS + jumpS + perSchoolS
       : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
         tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
@@ -1146,9 +1148,9 @@
     const stateTracker = key === "student" ? firstStateCard : stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
     const pieCard = (() => { const S = SRC.student || {}, f = Math.max(0, Math.min(100, S.tagged_share || 0)) / 100, r = 44, C = 2 * Math.PI * r;
       return `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Tagged starts</div>
-        <div style="flex:1;display:flex;align-items:center;gap:18px;margin-top:6px">
-          <svg width="150" height="150" viewBox="0 0 120 120" role="img" aria-label="${pct(S.tagged_share)} of student starts carried a utm tag"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="18"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--study)" stroke-width="18" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="var(--chalk)">${pct(S.tagged_share, 0)}</text></svg>
-          <div class="legend-s" style="font-size:13px;color:var(--slate)"><div><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(S.tagged_share)}</b></div><div style="margin-top:6px"><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - (S.tagged_share || 0))}</b></div></div></div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-top:6px">
+          <svg viewBox="0 0 120 120" role="img" style="width:min(100%,200px);height:auto" aria-label="${pct(S.tagged_share)} of student starts carried a utm tag"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="18"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--study)" stroke-width="18" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="var(--chalk)">${pct(S.tagged_share, 0)}</text></svg>
+          <div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--slate)"><span><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(S.tagged_share)}</b></span><span><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - (S.tagged_share || 0))}</b></span></div></div>
         </div>`; })();
     const srcCards = key === "student" ? `<div class="srcrow" style="grid-column:1/-1">${sourceCards(SRC.student, "student", false).replace('<div class="card" style="grid-column:1/-1">', '<div class="card">')}${pieCard}</div>` : "";
     let cs = 0;
@@ -1157,7 +1159,7 @@
         ${linesChart(cumS, [{ name: "valid student reports", val: (x) => x.cs }], (x) => mdy(x.date), (x) => `${fmt(x.cs)} student reports so far · ${fmt(x.valid)} that day`)}
         </div>` : "";
     const spike = R.spike && key !== "student" ? spikeCard((R.spike || {}).all, "mshs", noun) : "";   // Sadie: no state card on Students
-    const leaderCard = `<div class="card"><div class="card-title">${key === "student" ? "Top states by schools" : `States with the most ${noun}-reported schools`}</div><div class="ranked" style="margin-top:6px">${(key === "student" ? (R.top_states || []).slice(0, 5) : (R.top_states || [])).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`;
+    const leaderCard = `<div class="card">${key === "student" ? `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Top states by schools</div><div class="sec-note">${fmt((((R.state_counts || {}).all || []).length) || (R.top_states || []).length)} states</div></div>` : `<div class="card-title">States with the most ${noun}-reported schools</div>`}<div class="ranked" style="margin-top:6px">${(key === "student" ? (((R.state_counts || {}).all || []).length ? R.state_counts.all : (R.top_states || [])) : (R.top_states || [])).map((g) => `<div class="row"${key === "student" ? "" : ` data-go="gaps?state=${g.st}"`}><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`;
     // Students (Sadie, Dec 8, 2026): reports since launch, Pace and the state leaderboard share one three-column row
     const body = (key === "student"
       ? spike + stateTracker + srcCards + `<div class="grid3 srow" style="grid-column:1/-1">${cumCardS}${weeklyCard}${leaderCard}</div>`
