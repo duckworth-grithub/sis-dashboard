@@ -294,6 +294,8 @@
   .spk-badge.ok { background: var(--ground); color: var(--study); }
   .spk-badge.warn { background: #FBE9D0; color: #8A4B08; }
   .spk-badge.tag { background: var(--track); color: var(--slate); }
+  .srcrow { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+  @media (max-width: 900px) { .srcrow { grid-template-columns: minmax(0, 1fr); } }
   .spk-list { margin-top: 6px; }
   .spk-row { display: grid; grid-template-columns: 120px 1.1fr 1fr 1.6fr; gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--rule-in); font-size: 14px; }
   .spk-row:first-child { border-top: 0; }
@@ -1033,7 +1035,7 @@
   const sourceCards = (S, noun, levelCols) => {
     if (!S) return "";
     const bs = S.by_source || [], mx = Math.max(1, ...bs.map((x) => x.valid));
-    return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where ${noun} reports come from</div>${noun === "student" ? (() => { const f = Math.max(0, Math.min(100, S.tagged_share || 0)) / 100, r = 15, C = 2 * Math.PI * r; return `<div style="display:flex;align-items:center;gap:8px" class="sec-note" data-tip="<b>${pct(S.tagged_share)} of student starts carried a utm tag</b><br>the rest arrived untagged"><svg width="36" height="36" viewBox="0 0 36 36" aria-label="${pct(S.tagged_share)} of starts tagged"><circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--study)" stroke-width="6" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 18 18)"/></svg><span><b style="color:var(--ink)">${pct(S.tagged_share)}</b> tagged</span></div>`; })() : `<div class="sec-note">${pct(S.tagged_share)} of ${noun} starts carried a utm tag</div>`}</div>
+    return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where ${noun} reports come from</div>${noun === "student" ? "" : `<div class="sec-note">${pct(S.tagged_share)} of ${noun} starts carried a utm tag</div>`}</div>
         ${bs.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num tagcol">Starts</th><th class="num">Valid</th><th class="num wkcol">This wk</th>${levelCols ? `<th class="num tagcol">MS/HS</th><th class="num tagcol">Elem</th>` : ""}${noun === "student" ? `<th class="num">Schools</th>` : `<th class="num">New schools</th><th class="num wkcol">This wk</th>`}</tr></thead>
         <tbody>${bs.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num tagcol">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol">${fmt(x.this_week)}</td>${levelCols ? `<td class="num tagcol">${fmt((x.valid_by_level || {}).mshs || 0)}</td><td class="num tagcol">${fmt((x.valid_by_level || {}).elementary || 0)}</td>` : ""}${noun === "student" ? `<td class="num"><b>${fmt(x.schools)}</b></td>` : `<td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num wkcol">${x.new_this_week == null ? "—" : fmt(x.new_this_week)}</td>`}</tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No ${noun} responses yet.</div>`}
         ${noun === "student" ? "" : `<div class="sub12" style="margin-top:8px">A personalized partner link shows up here as its own row from its first click. "Untagged" arrived without a tag.</div>`}</div>`;
@@ -1135,7 +1137,13 @@
       const t = new Date(x.at), when = t.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
       return `<div class="spikeblk">${stateShape(x.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(x.state)}</div><div class="b pretty" style="margin-top:4px">First student report from <b style="color:var(--ink)">${esc(x.state)}</b>, ${when}.</div></div>`; }).join("")}</div>` : "";
     const stateTracker = key === "student" ? firstStateCard : stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
-    const srcCards = key === "student" ? sourceCards(SRC.student, "student", false) : "";
+    const pieCard = (() => { const S = SRC.student || {}, f = Math.max(0, Math.min(100, S.tagged_share || 0)) / 100, r = 44, C = 2 * Math.PI * r;
+      return `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Tagged starts</div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:18px;margin-top:8px;flex-wrap:wrap">
+          <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="${pct(S.tagged_share)} of student starts carried a utm tag"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="16"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--study)" stroke-width="16" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-size="22" font-weight="700" fill="var(--chalk)">${pct(S.tagged_share, 0)}</text></svg>
+          <div class="legend-s" style="font-size:13px;color:var(--slate)"><div><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(S.tagged_share)}</b></div><div style="margin-top:6px"><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - (S.tagged_share || 0))}</b></div></div></div>
+        <div class="sub12" style="margin-top:10px">share of student survey starts that carried a utm tag</div></div>`; })();
+    const srcCards = key === "student" ? `<div class="srcrow" style="grid-column:1/-1">${sourceCards(SRC.student, "student", false).replace('<div class="card" style="grid-column:1/-1">', '<div class="card">')}${pieCard}</div>` : "";
     let cs = 0;
     const cumS = (R.daily || []).map((x) => { cs += x.valid || 0; return { ...x, cs }; });
     const cumCardS = key === "student" ? `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Student reports since launch</div>
