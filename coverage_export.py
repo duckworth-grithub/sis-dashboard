@@ -897,6 +897,15 @@ def main():
         rows = source_rows(rs_s, src_label, ["source"])
         for x in rows:   # valid reports by school level, for the Educators tab
             x["valid_by_level"] = dict(collections.Counter(lv3(r["ncessch"]) for r in rs_s if r["valid"] and r["ncessch"] and src_label(r) == x["source"]))
+        # schools whose first report from this survey came through each source (Sadie, Dec 8, 2026: the Students source table's "New schools").
+        # Each school is credited once, to the source of its earliest valid report, so the column sums to the survey's school count.
+        first_by = {}
+        for r in sorted((r for r in rs_s if r["valid"] and r["ncessch"] and r["recorded_at"]), key=lambda r: r["recorded_at"]):
+            first_by.setdefault(r["ncessch"], r)
+        fs = collections.Counter(src_label(r) for r in first_by.values())
+        fsw = collections.Counter(src_label(r) for r in first_by.values() if r["week"] == str(this_wk))
+        for x in rows:
+            x["first_schools"], x["first_schools_this_week"] = fs.get(x["source"], 0), fsw.get(x["source"], 0)
         top = [x["source"] for x in rows[:6]]
         return {"tagged_share": pct(sum(1 for r in rs_s if clean_tag(r["utm_source"]) or clean_tag(r["src"])), len(rs_s)),
                 "by_source": rows,
