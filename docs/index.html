@@ -208,6 +208,7 @@
   .wl .wldot { position: absolute; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--study); border: 2px solid #FFFFFF; box-sizing: border-box; cursor: default; }
   .wl .wldot.hollow { background: #FFFFFF; border-color: var(--study); }
   .wl .wldot:hover { transform: scale(1.4); }
+  .wl.dense .wldot:not(.end):not(:hover) { background: transparent; border-color: transparent; }
   .wl .wllab { position: absolute; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: -8px; }
 
   .grid2.three { grid-template-columns: 1.3fr 1fr 1.35fr; }
@@ -1021,9 +1022,10 @@
     const mid = Math.floor(rows.length / 2), last = rows[rows.length - 1];
     const paths = series.map((sr, si) => { const pts = rows.map((r, i) => [X(i), Y(sr.val(r))]); return { sr, si, pts }; });
     const area = paths[0].pts.length ? `${seg(paths[0].pts)} L${paths[0].pts[paths[0].pts.length - 1][0].toFixed(2)},100 L${paths[0].pts[0][0].toFixed(2)},100 Z` : "";
-    return `<div class="wl">
+    const dense = rows.length > 20;   // daily series: dots would touch, so only the last one shows; the rest appear on hover (Sadie, Dec 8, 2026)
+    return `<div class="wl${dense ? " dense" : ""}">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${area}" class="area"/>${paths.map(({ si, pts }) => `<path d="${seg(pts)}" class="line s${si}"/>`).join("")}</svg>
-      ${paths.map(({ si, pts }) => pts.map(([x, y], i) => `<i class="wldot s${si}${rows[i].partial ? " hollow" : ""}" style="left:${x.toFixed(2)}%;bottom:${y.toFixed(2)}%" data-tip="<b>${esc(lab(rows[i]))}${rows[i].partial ? " (so far)" : ""}</b><br>${tipOf(rows[i])}"></i>`).join("")).join("")}
+      ${paths.map(({ si, pts }) => pts.map(([x, y], i) => `<i class="wldot s${si}${rows[i].partial ? " hollow" : ""}${i === pts.length - 1 ? " end" : ""}" style="left:${x.toFixed(2)}%;bottom:${y.toFixed(2)}%" data-tip="<b>${esc(lab(rows[i]))}${rows[i].partial ? " (so far)" : ""}</b><br>${tipOf(rows[i])}"></i>`).join("")).join("")}
       ${paths.filter(({ si }) => series.length <= 2 || si === 0).map(({ sr, si, pts }) => `<b class="wllab s${si}" style="left:${(pts[pts.length - 1][0] + 2.2).toFixed(2)}%;bottom:${pts[pts.length - 1][1].toFixed(2)}%">${fmt(sr.val(last))}</b>`).join("")}
     </div>
     <div class="xlab"><span>${esc(lab(rows[0]))}</span><span>${rows.length > 2 ? esc(lab(rows[mid])) : ""}</span><span>${rows.length > 1 ? esc(lab(last)) : ""}</span></div>
