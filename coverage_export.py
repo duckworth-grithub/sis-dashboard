@@ -1044,6 +1044,7 @@ def main():
                        "start": str(ev["start"]), "end": str(ev["end"]), "days": days, "n": len(rows),
                        "ratio": round(len(rows) / days / max(ev["base"], 1), 1),
                        "by_survey": dict(collections.Counter(r["survey"] for r in rows)),
+                       "new_schools": sum(1 for r in rows if r.get("coverage_rank") == 1 and r["ncessch"]),   # first-ever reports inside the spike (Sadie, Dec 8, 2026)
                        "tagged_share": round(100 * share, 1),
                        "tags": [{"name": tag_txt(k), "n": n} for k, n in tags.most_common(3)],
                        "hit": {"label": hit.get("label", ""), "date": hit["date"], "state": hit.get("state", "")} if hit else
