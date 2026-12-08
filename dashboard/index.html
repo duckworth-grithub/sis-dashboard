@@ -418,7 +418,7 @@
   </div>
 
   <div class="page" id="page-student">
-    <h2 class="ph">Students</h2><p class="pd">Teens report on their own middle or high school. A student report counts for coverage like any other valid report; this tab shows what students alone contribute.</p>
+    <h2 class="ph">Students</h2><p class="pd">Teens report on their own middle or high school. Student reports are tracked here on their own and do not count toward the coverage figures on the other tabs.</p>
     <div class="grid3" id="studentTiles"></div>
     <div class="grid2" id="studentBody"></div>
   </div>
@@ -618,7 +618,7 @@
         <span class="li"><span class="k"><span class="dot" style="background:#FFFFFF"></span>2+ reports</span><span class="c"><b>${fmt(HH.depth["2plus"])}</b></span><span class="p">${pct(HH.depth_pct["2plus"])}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:#8FC49B"></span>1 report</span><span class="c"><b>${fmt(HH.depth["1"])}</b></span><span class="p">${pct(HH.depth_pct["1"])}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:rgba(255,255,255,0.3)"></span>none</span><span class="c"><b>${fmt(HH.depth["0"])}</b></span><span class="p">${pct(HH.depth_pct["0"])}</span></span></span>
-        <span class="wk"${!P && HH.pts_since_launch != null ? ` data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report · +${fmt(wkN)} this week"` : ""}>${P ? PEND : HH.pts_since_launch != null ? `<b>+${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts</b> since launch` : `<b>+${fmt(wkN)}</b> this week`}</span></div>
+        <span class="wk"${!P && HH.pts_since_launch != null ? ` data-tip="<b>Since launch, ${mdy((d.cycle.start || "").slice(0, 10))}</b><br>${pct(HH.pct_at_launch)} → ${pct(HH.pct)} · ${fmt(HH.new_this_cycle)} schools with their first-ever report · +${fmt(wkN)} this week<br><span style='color:var(--muted)'>Educator and librarian reports. Students are tracked on their own tab.</span>"` : ""}>${P ? PEND : HH.pts_since_launch != null ? `<b>+${HH.pts_since_launch.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts</b> since launch` : `<b>+${fmt(wkN)}</b> this week`}</span></div>
     </div>`;
   const dsel = document.querySelector("#band .defsel");
   if (dsel) dsel.addEventListener("change", () => { mshsDef = dsel.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
@@ -714,9 +714,10 @@
     ${weekLine(last12, mshsNew, (w) => `${fmt(mshsNew(w))} new MS/HS schools · ${fmt(w.new)} new schools at every level`, avgMshs)}
     <div class="sub12" style="margin-top:8px">Dashed line: average of the last ${fullWks.length} full week${fullWks.length === 1 ? "" : "s"}. Open dot: this week so far. New = first report ever for that school.</div>`;
 
-  // ---- who reported the new MS/HS schools (first report ever at the school) since launch; slices are disjoint because coverage_rank is per school, not per role
+  // ---- who reported the new MS/HS schools (first report ever at the school) since launch; slices are disjoint because coverage_rank is per school, not per role.
+  // Students are not here: since Dec 8, 2026 (Angela) only educator and librarian reports count toward coverage.
   {
-    const ROLES = [["educator", "Educators", "#1E4034"], ["student", "Students", "#5C9F6F"], ["librarian", "Librarians", "#C3E5CB"]];
+    const ROLES = [["educator", "Educators", "#1E4034"], ["librarian", "Librarians", "#8FC49B"]];
     const parts = ROLES.map(([k, l, col]) => ({ k, l, col, n: (((c.by_role || {})[k] || {}).new_by_level || {}).mshs || 0 }));
     const tot = parts.reduce((a, p) => a + p.n, 0);
     const R = 58, r = 39, cx = 60, cy = 60, pt = (a, rad) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
@@ -828,7 +829,7 @@
     return `<div class="spk-list">${rows.map((e) => `<div class="spk-row ${e.kind === "utm" ? "utm" : ""}">
         <div class="spk-when">${mdy(e.start)}${e.end !== e.start ? "–" + mdy(e.end) : ""}</div>
         <div class="spk-what">${kindTag(e)}<b${e.kind === "state" && e.st ? ` data-go="bystate?state=${e.st}" style="cursor:pointer"` : ""}>${esc(e.name)}</b>${where(e)}</div>
-        <div class="spk-n"><b>${fmt(e.n)}</b> reports${e.new_mshs != null ? ` · <b>${fmt(e.new_mshs)}</b> new MS/HS` : ""} <small style="color:var(--muted)">${e.ratio}× usual · ${who(e)}</small></div>
+        <div class="spk-n"><b>${fmt(e.n)}</b> reports${e.new_mshs != null && survey !== "student" ? ` · <b>${fmt(e.new_mshs)}</b> new MS/HS` : ""} <small style="color:var(--muted)">${e.ratio}× usual · ${who(e)}</small></div>
         <div class="spk-why">${why(e)}</div></div>`).join("")}</div>`;
   };
   const spikesCard = (title, survey) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">${title}</div><div class="sec-note">${SPK_NOTE}</div></div>${spikesList(SPK.events || [], survey)}
@@ -1027,21 +1028,28 @@
     if (!S) return "";
     const bs = S.by_source || [], mx = Math.max(1, ...bs.map((x) => x.valid));
     return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where ${noun} reports come from</div><div class="sec-note">${pct(S.tagged_share)} of ${noun} starts carried a utm tag</div></div>
-        ${bs.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num tagcol">Starts</th><th class="num">Valid</th><th class="num wkcol">This wk</th>${levelCols ? `<th class="num tagcol">MS/HS</th><th class="num tagcol">Elem</th>` : ""}<th class="num">New schools</th><th class="num wkcol">This wk</th></tr></thead>
-        <tbody>${bs.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num tagcol">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol">${fmt(x.this_week)}</td>${levelCols ? `<td class="num tagcol">${fmt((x.valid_by_level || {}).mshs || 0)}</td><td class="num tagcol">${fmt((x.valid_by_level || {}).elementary || 0)}</td>` : ""}<td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num wkcol">${x.new_this_week == null ? "—" : fmt(x.new_this_week)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No ${noun} responses yet.</div>`}
+        ${bs.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num tagcol">Starts</th><th class="num">Valid</th><th class="num wkcol">This wk</th>${levelCols ? `<th class="num tagcol">MS/HS</th><th class="num tagcol">Elem</th>` : ""}${noun === "student" ? `<th class="num">Schools</th>` : `<th class="num">New schools</th><th class="num wkcol">This wk</th>`}</tr></thead>
+        <tbody>${bs.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num tagcol">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol">${fmt(x.this_week)}</td>${levelCols ? `<td class="num tagcol">${fmt((x.valid_by_level || {}).mshs || 0)}</td><td class="num tagcol">${fmt((x.valid_by_level || {}).elementary || 0)}</td>` : ""}${noun === "student" ? `<td class="num"><b>${fmt(x.schools)}</b></td>` : `<td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num wkcol">${x.new_this_week == null ? "—" : fmt(x.new_this_week)}</td>`}</tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No ${noun} responses yet.</div>`}
         <div class="sub12" style="margin-top:8px">A personalized partner link shows up here as its own row from its first click. "Untagged" arrived without a tag.</div></div>`;
   };
   function rolePage(key, tilesId, bodyId, noun) {
     const R = (c.by_role || {})[key] || {};
     if (P) { $("#" + tilesId).innerHTML = tile(`Schools with a ${noun} report this cycle`, PEND, "") ; $("#" + bodyId).innerHTML = pendCard(`${noun[0].toUpperCase() + noun.slice(1)} reports per week`) + pendCard(`States with the most ${noun}-reported schools`); return; }
-    const tiles = tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
-      tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
-      tile(`${noun[0].toUpperCase() + noun.slice(1)} reports this week`, fmt(R.this_week), `last week ${fmt(R.last_week)}`);
+    const fullW = (R.weekly || []).filter((w) => !w.partial && w.reports > 0), wA = fullW[fullW.length - 1], wB = fullW[fullW.length - 2];
+    const growth = wA && wB && wB.reports ? Math.round(100 * (wA.reports - wB.reports) / wB.reports) : null;
+    const tiles = key === "student"
+      ? tile("Valid student reports", fmt(R.valid_reports), `this week ${fmt(R.this_week)} · last week ${fmt(R.last_week)}`) +
+        tile("Schools with a student report", fmt(R.schools), `this week ${fmt(R.schools_this_week)} · last week ${fmt(R.schools_last_week)}`) +
+        tile("Schools with 5+ student reports", fmt(R.schools_5plus), "enough responses for a school memo") +
+        tile("Week-over-week growth", growth == null ? "—" : `${growth > 0 ? "+" : ""}${growth}%`, wA && wB ? `last full week ${fmt(wA.reports)} vs ${fmt(wB.reports)} before` : "needs two full weeks")
+      : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
+        tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
+        tile(`${noun[0].toUpperCase() + noun.slice(1)} reports this week`, fmt(R.this_week), `last week ${fmt(R.last_week)}`);
     const lvls = Object.entries(R.by_level || {}).filter(([l, n2]) => n2 > 0);
     const wkR = R.weekly || [], rmx = Math.max(1, ...wkR.map((w) => w.reports));
     const weeklyCard = `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">${noun[0].toUpperCase() + noun.slice(1)} reports per week</div>
         ${weekLine(wkR, (w) => w.reports, (w) => `${fmt(w.reports)} valid ${noun} reports`)}
-        <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
+        <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
     const stateTracker = stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
     const srcCards = key === "student" ? sourceCards(SRC.student, "student", false) : "";
     const spike = R.spike && key !== "student" ? spikeCard((R.spike || {}).all, "mshs", noun) : "";   // Sadie: no state card on Students

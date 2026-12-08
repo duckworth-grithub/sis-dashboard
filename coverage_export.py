@@ -526,9 +526,13 @@ def main():
 
     # ---- coverage rank per school (chronological), carrying 2025-26 reports forward except for fresh-start levels
     fresh_levels = set(cfg.get("fresh_start_levels", ["elementary"]))
+    # Decided Dec 8, 2026 (Angela): students are their own lane, not part of PIF coverage. Only educator and librarian reports make a
+    # school covered, get a coverage_rank, or count as "new"; student reports are counted on the Students tab alone.
+    cov_surveys = set(cfg.get("coverage_surveys", ["educator", "librarian"]))
+    pif = lambda r: r["survey"] in cov_surveys
     per_school = collections.defaultdict(list)
     for r in responses:
-        if r["valid"] and r["ncessch"]:
+        if r["valid"] and r["ncessch"] and pif(r):
             per_school[r["ncessch"]].append(r)
     base_of = {}
     for s in schools:
@@ -633,6 +637,10 @@ def main():
                          "states": sorted({by_id[sid]["st"] for sid in ids if sid in by_id})}   # every state/territory with at least one school reported by this role
         # level splits (school level from NCES: mshs = middle or high, elementary, other) for the Educators tab's level switch
         lv3 = lambda sid: ("mshs" if by_id.get(sid, {}).get("level") in ("middle", "high") else "elementary" if by_id.get(sid, {}).get("level") == "elementary" else "other")
+        per_sch = collections.Counter(r["ncessch"] for r in rs if r["ncessch"])
+        by_role[role]["schools_5plus"] = sum(1 for v in per_sch.values() if v >= 5)        # enough responses for a school memo (IRB rule of 5)
+        by_role[role]["schools_this_week"] = len({r["ncessch"] for r in rs if r["ncessch"] and r["week"] == str(this_wk)})
+        by_role[role]["schools_last_week"] = len({r["ncessch"] for r in rs if r["ncessch"] and r["week"] == str(last_wk)})
         by_role[role]["valid_by_level"] = dict(collections.Counter(lv3(r["ncessch"]) for r in rs if r["ncessch"]))
         by_role[role]["schools_by_level"] = dict(collections.Counter(lv3(sid) for sid in ids))
         by_role[role]["new_by_level"] = dict(collections.Counter(lv3(r["ncessch"]) for r in rs if r.get("coverage_rank") == 1 and r["ncessch"]))
@@ -694,14 +702,14 @@ def main():
                        "by_level": {lv: sum(1 for s in in_w if s["level"] == lv) for lv in LEVELS},
                        "new_mshs_nces": sum(1 for s in in_w if s["nces_mshs"]),
                        "second_reports": sum(1 for s in twos if week_start(s["_second"]) == w),
-                       "valid_responses": sum(1 for r in responses if r["valid"] and r["week"] == str(w))})
+                       "valid_responses": sum(1 for r in responses if r["valid"] and pif(r) and r["week"] == str(w))})
     daily = []
     # every day since the cycle started (Sadie, Dec 7, 2026: the reports-per-day chart keeps launch on the x-axis instead of a rolling 30 days)
     n_days = max(30, (now.date() - cycle_start.date()).days + 1)
     for i in range(n_days - 1, -1, -1):
         d = (now - timedelta(days=i)).date()
         daily.append({"date": str(d), "new": sum(1 for s in firsts if s["_first"].date() == d),
-                      "valid_responses": sum(1 for r in responses if r["valid"] and r["recorded_at"] and r["recorded_at"].date() == d)})
+                      "valid_responses": sum(1 for r in responses if r["valid"] and pif(r) and r["recorded_at"] and r["recorded_at"].date() == d)})
     complete_weeks = [w for w in weekly if not w["partial"]][-cfg.get("rolling_weeks", 4):]
     rolling = statistics.mean([w["new"] for w in complete_weeks]) if complete_weeks else 0.0
     new_this = next((w["new"] for w in weekly if w["week_start"] == str(this_wk)), 0)
@@ -765,9 +773,10 @@ def main():
                 "by_level_new": {lv: sum(1 for r in val if r.get("coverage_rank") == 1 and r["ncessch"] and by_id[r["ncessch"]]["level"] == lv) for lv in LEVELS},
                 "new_mshs_nces": sum(1 for r in val if r.get("coverage_rank") == 1 and r["ncessch"] and by_id[r["ncessch"]]["nces_mshs"])}
     in_cycle = [r for r in responses if not (r["recorded_at"] and r["recorded_at"] < cycle_start) and r["distribution_channel"] != "preview" and r["invalid_reason"] != "redirected"]
+    in_cycle_pif = [r for r in in_cycle if pif(r)]   # the outreach funnel and channels are the educator + librarian lane
     channels = []
-    for ch in sorted({r["channel"] for r in in_cycle}):
-        rs = [r for r in in_cycle if r["channel"] == ch]
+    for ch in sorted({r["channel"] for r in in_cycle_pif}):
+        rs = [r for r in in_cycle_pif if r["channel"] == ch]
         channels.append({"channel": ch, **funnel(rs), "new_this_week": sum(1 for r in rs if r["valid"] and r.get("coverage_rank") == 1 and r["week"] == str(this_wk)),
                          "new_last_week": sum(1 for r in rs if r["valid"] and r.get("coverage_rank") == 1 and r["week"] == str(last_wk))})
     channels.sort(key=lambda c: (-c["new_schools"], -c["valid"]))
@@ -795,6 +804,7 @@ def main():
         lv3 = lambda sid: ("mshs" if by_id.get(sid, {}).get("level") in ("middle", "high") else "elementary" if by_id.get(sid, {}).get("level") == "elementary" else "other")
         by_role[role]["weekly"] = [{"week_start": w["week_start"], "partial": w["partial"],
                                     "reports": sum(1 for r in role_rs if r["week"] == w["week_start"]),
+                                    "schools": len({r["ncessch"] for r in role_rs if r["week"] == w["week_start"] and r["ncessch"]}),
                                     "by_level": dict(collections.Counter(lv3(r["ncessch"]) for r in role_rs if r["week"] == w["week_start"] and r["ncessch"]))} for w in weekly]
         day0 = max(cycle_start.date(), (now - timedelta(days=120)).date())
         by_role[role]["daily"] = [{"date": str(dd), "valid": sum(1 for r in role_rs if r["recorded_at"] and r["recorded_at"].date() == dd),
@@ -830,6 +840,7 @@ def main():
             seen = [r["recorded_at"] for r in g if r["recorded_at"]]
             out.append({**dict(zip(fields, k if isinstance(k, tuple) else (k,))), **f,
                         "by_survey": dict(collections.Counter(r["survey"] for r in val)),
+                        "schools": len({r["ncessch"] for r in val if r["ncessch"]}),
                         "states": sorted({by_id[r["ncessch"]]["st"] for r in val if r["ncessch"] and r["ncessch"] in by_id}),
                         "this_week": sum(1 for r in val if r["week"] == str(this_wk)), "last_week": sum(1 for r in val if r["week"] == str(last_wk)),
                         "new_this_week": sum(1 for r in val if r.get("coverage_rank") == 1 and r["week"] == str(this_wk)),
@@ -1155,7 +1166,7 @@ def main():
                 "new_mshs": (f.get("by_level_new") or {}).get("middle", 0) + (f.get("by_level_new") or {}).get("high", 0), "new_mshs_nces": f.get("new_mshs_nces", 0),
                 "conv_visit_start": pct(starts_in, vis) if vis else None, "conv_start_complete": f["conv_start_complete"],
                 "conv_complete_valid": f["conv_complete_valid"], "conv_valid_new": f["conv_valid_new"]}
-    funnel_data = {"cycle": funnel_block(in_cycle), "last_4w": funnel_block(recent, four_wk_start), "visits_loaded": bool(plaus or traffic),
+    funnel_data = {"cycle": funnel_block(in_cycle_pif), "last_4w": funnel_block([r for r in recent if pif(r)], four_wk_start), "visits_loaded": bool(plaus or traffic),
                    "traffic": {"source": "plausible", "site": plaus["site"], "daily": plaus["daily"]} if plaus else None}
 
     # data quality
