@@ -1123,7 +1123,7 @@
           <div><div class="stat28">${fmt(Math.round(new4))}</div><div class="sub12">new schools per week, 4-week average</div></div>
         </div>
         ${linesChart(wkS, [{ name: "reports", val: (w) => w.reports }, { name: "new schools", val: (w) => w.new_schools || 0 }], (w) => mdy(w.week_start), (w) => `${fmt(w.reports)} valid student reports · ${fmt(w.new_schools || 0)} new schools`)}
-        <div class="sub12" style="margin-top:8px">Dark line: valid student reports. Light line: new schools (the school's first student report). Open dot: this week so far.</div></div>`;
+        <div class="sub12" style="margin-top:8px">Valid student reports and new schools (the school's first student report) per week. Open dot: this week so far.</div></div>`;
     const weeklyCard = key === "student" ? paceCardS : `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">${noun[0].toUpperCase() + noun.slice(1)} reports per week</div>
         ${weekLine(wkR, (w) => w.reports, (w) => `${fmt(w.reports)} valid ${noun} reports`)}
         <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
