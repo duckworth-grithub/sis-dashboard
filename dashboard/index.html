@@ -418,7 +418,7 @@
   </div>
 
   <div class="page" id="page-student">
-    <h2 class="ph">Students</h2><p class="pd">Teens report on their own middle or high school. Student reports are tracked here on their own and do not count toward the coverage figures on the other tabs.</p>
+    <h2 class="ph">Students</h2><p class="pd">Teens report on their own middle or high school. These reports are tracked here and not counted in coverage elsewhere.</p>
     <div class="band" id="studentBand" style="margin-top:12px"></div>
     <div class="card strip grid2eq" id="studentStrip"></div>
     <div class="grid3" id="studentTiles"></div>
@@ -837,7 +837,7 @@
         <div class="spk-why">${why(e)}</div></div>`).join("")}</div>`;
   };
   const spikesCard = (title, survey) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">${title}</div><div class="sec-note">${SPK_NOTE}</div></div>${spikesList(SPK.events || [], survey)}
-    <div class="sub12" style="margin-top:10px">Explained by: the utm tags on the spike's reports, else one school or one district answering together, else a send on the outreach tracker in the week before (to that state for a state spike; national sends explain only national spikes), else a state's standing commitment on the tracker (digest, periodic follow-ups, no date), else unknown (worth reverse-engineering).</div></div>`;
+    <div class="sub12" style="margin-top:10px">${survey === "student" ? "Explained by the utm tag, one school or district answering together, a tracker send, or unknown." : "Explained by: the utm tags on the spike's reports, else one school or one district answering together, else a send on the outreach tracker in the week before (to that state for a state spike; national sends explain only national spikes), else a state's standing commitment on the tracker (digest, periodic follow-ups, no date), else unknown (worth reverse-engineering)."}</div></div>`;
   const outreachCard = (title, rows, audienceCol) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">${title}</div><div class="sec-note">valid reports in the 7 days after a send vs the 7 before, same state and audience</div></div>${outreachTable(rows, audienceCol)}</div>`;
   $("#outreach").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Spikes in the last ${SPK.window_days} days</div><div class="sec-note">${SPK_NOTE}</div></div>${spikesList(SPK.events || [], null)}
     <div class="sub12" style="margin-top:10px">Explained by: the utm tags on the spike's reports, else one school or one district answering together, else a send on the outreach tracker in the week before (to that state for a state spike; national sends explain only national spikes), else a state's standing commitment on the tracker (digest, periodic follow-ups, no date), else unknown (worth reverse-engineering).</div>`;
@@ -1031,10 +1031,10 @@
   const sourceCards = (S, noun, levelCols) => {
     if (!S) return "";
     const bs = S.by_source || [], mx = Math.max(1, ...bs.map((x) => x.valid));
-    return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where ${noun} reports come from</div><div class="sec-note">${pct(S.tagged_share)} of ${noun} starts carried a utm tag</div></div>
+    return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where ${noun} reports come from</div><div class="sec-note">${noun === "student" ? `${pct(S.tagged_share)} of starts tagged` : `${pct(S.tagged_share)} of ${noun} starts carried a utm tag`}</div></div>
         ${bs.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num tagcol">Starts</th><th class="num">Valid</th><th class="num wkcol">This wk</th>${levelCols ? `<th class="num tagcol">MS/HS</th><th class="num tagcol">Elem</th>` : ""}${noun === "student" ? `<th class="num">Schools</th>` : `<th class="num">New schools</th><th class="num wkcol">This wk</th>`}</tr></thead>
         <tbody>${bs.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num tagcol">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol">${fmt(x.this_week)}</td>${levelCols ? `<td class="num tagcol">${fmt((x.valid_by_level || {}).mshs || 0)}</td><td class="num tagcol">${fmt((x.valid_by_level || {}).elementary || 0)}</td>` : ""}${noun === "student" ? `<td class="num"><b>${fmt(x.schools)}</b></td>` : `<td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num wkcol">${x.new_this_week == null ? "—" : fmt(x.new_this_week)}</td>`}</tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No ${noun} responses yet.</div>`}
-        <div class="sub12" style="margin-top:8px">A personalized partner link shows up here as its own row from its first click. "Untagged" arrived without a tag.</div></div>`;
+        ${noun === "student" ? "" : `<div class="sub12" style="margin-top:8px">A personalized partner link shows up here as its own row from its first click. "Untagged" arrived without a tag.</div>`}</div>`;
   };
   // Students band (Sadie, Dec 8, 2026): the Overview band, verbatim in structure, with the student lane's own numbers. Same MS/HS dropdown
   // (shared mshsDef), Stan with a student line, 2+ / 1 / none legend, and "+N this week" = schools whose first student report came this week.
@@ -1056,14 +1056,14 @@
     <div>
       <div class="band-top"><span class="band-kicker">MS/HS with a student report</span></div>
       <div class="headrow"><div class="hero">${pct(p1)}</div>
-      <div class="ctx" style="margin-top:10px;max-width:none"><b>${fmt(S.schools)}</b> of ${fmt(el_)} ${defSelS} <span class="ctx-long">have at least one student report.</span></div></div>
+      <div class="ctx" style="margin-top:10px;max-width:none"><b>${fmt(S.schools)}</b> of ${fmt(el_)} ${defSelS} <span class="ctx-long">have a student report.</span></div></div>
       <div class="cbar with-stan" aria-label="Student coverage: ${pct(p1)} with at least one student report, ${pct(p2)} with two or more"><i class="f1" style="width:${Math.max(p1, 0.4)}%"></i><i class="f2" style="width:${Math.max(p2, 0.25)}%"></i>
         <div class="stan"><div class="bubble">${says}</div><img src="assets/stan${mood ? "-" + mood : ""}.png?v=${encodeURIComponent(d.generated_at)}" data-mood="${mood}" alt="Stan, the Screens in Schools mascot"></div></div>
       <div class="legend"><span class="l">
         <span class="li"><span class="k"><span class="dot" style="background:#FFFFFF"></span>2+ reports</span><span class="c"><b>${fmt(S.two_plus)}</b></span><span class="p">${pct(p2)}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:#8FC49B"></span>1 report</span><span class="c"><b>${fmt(S.one)}</b></span><span class="p">${pct(el_ ? 100 * S.one / el_ : 0)}</span></span>
         <span class="li"><span class="k"><span class="dot" style="background:rgba(255,255,255,0.3)"></span>none</span><span class="c"><b>${fmt(el_ - S.schools)}</b></span><span class="p">${pct(pNone)}</span></span></span>
-        <span class="wk" data-tip="<b>This week so far</b><br>${fmt(S.new_this_week)} schools with their first student report · ${fmt(R.this_week)} student reports · last week ${fmt(S.new_last_week)} schools, ${fmt(R.last_week)} reports<br><span style='color:var(--muted)'>Student reports only. Educator and librarian coverage is on the Overview.</span>"><b>+${fmt(S.new_this_week)}</b> this week</span></div>
+        <span class="wk" data-tip="<b>This week so far</b><br>${fmt(S.new_this_week)} schools with their first student report · ${fmt(R.this_week)} student reports · last week ${fmt(S.new_last_week)} schools, ${fmt(R.last_week)} reports"><b>+${fmt(S.new_this_week)}</b> this week</span></div>
     </div>`;
     const ds = el.querySelector(".defsel");
     if (ds) ds.addEventListener("change", () => { mshsDef = ds.value; try { localStorage.setItem("mshsDef", mshsDef); } catch (e) {} renderStudentBand(); if (typeof renderBand === "function") renderBand(); if (typeof renderStrip === "function") renderStrip(); setTimeout(fitBubbles, 0); });
@@ -1076,7 +1076,7 @@
     if (P || !SF.cycle) { el.innerHTML = `<div><span style="font-size:13px;font-weight:700">Last 30 days</span><div class="sub12">${PEND}.</div></div><div class="review"><div><div style="font-size:13px;font-weight:700">${esc(d.cycle.name)}</div><div class="sub12">${PEND}.</div></div></div>`; return; }
     const st = [["Survey starts", sfn.starts, "#8FC49B"], ["Completions", sfn.completes, "#5C9F6F"], ["Matched to NCES", sfn.valid, "#2C7A4B"], ["New schools", sfn.new_schools, "#1E4034"]].filter((x) => x[1] != null);
     const fmax = Math.max(1, ...st.map((x) => x[1]));
-    el.innerHTML = `<div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:700">Last 30 days</span><span class="sec-note">student survey</span></div>
+    el.innerHTML = `<div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:700">Last 30 days</span></div>
       <div class="srcs" style="gap:6px">${st.map(([l, n2, col]) => `<div style="align-items:center;gap:10px"><span style="color:var(--slate);width:124px;flex-shrink:0">${l}</span><span style="flex:1;height:8px;background:var(--track);border-radius:999px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(2, Math.round(100 * n2 / fmax))}%;background:${col};border-radius:999px"></i></span><b style="width:64px;text-align:right">${fmt(n2)}</b></div>`).join("")}</div></div>
     <div class="review"><div style="width:100%"><div style="font-size:13px;font-weight:700">${esc(d.cycle.name)}</div>
       <div style="display:flex;gap:28px;margin-top:10px;flex-wrap:wrap">
@@ -1098,15 +1098,15 @@
     // Students callout row (Sadie, Dec 8, 2026): the Overview's three callouts, students only: reports per day since launch, biggest state jump this week, reports per school
     const sdays = (R.daily || []), cyc0s = (d.cycle && d.cycle.start || "").slice(0, 10), sinceS = cyc0s ? sdays.filter((x) => x.date >= cyc0s) : [], shownS = sinceS.length >= 3 ? sinceS : sdays.slice(-30);
     const perDayS = shownS.length ? shownS.reduce((a, b) => a + (b.valid || 0), 0) / shownS.length : 0;
-    const dailyS = `<div class="card action callout"><div class="sec-note"><b style="color:var(--ink)">${fmt(Math.round(perDayS))}</b> valid student reports per day ${sinceS.length >= 3 ? "since launch" : "over the last 30 days"}</div>${dailyChart(sdays, "student")}</div>`;
+    const dailyS = `<div class="card action callout"><div class="sec-note"><b style="color:var(--ink)">${fmt(Math.round(perDayS))}</b> student reports per day ${sinceS.length >= 3 ? "since launch" : "over the last 30 days"}</div>${dailyChart(sdays, "student")}</div>`;
     const J = R.state_jump, spA = (R.spike || {}).all;
-    const jumpS = `<div class="card action callout" data-go="${J ? `gaps?state=${J.st}` : spA ? `gaps?state=${spA.st}` : "gaps"}"><div class="sec-note">biggest state jump this week · new schools with a student report</div>${J
-      ? `<div class="spikeblk">${stateShape(J.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(J.state)}</div><div class="b pretty" style="margin-top:4px"><b style="color:var(--ink)">${fmt(J.new_schools_7d)}</b> schools sent their first student report in the last 7 days (${fmt(J.new_schools_prev)} the week before), from <b style="color:var(--ink)">${fmt(J.n)}</b> reports. Students have now reported <b style="color:var(--ink)">${fmt(J.schools_total)}</b> schools here.</div></div>`
-      : `<div class="sub12" style="margin-top:8px">No state added 3 or more schools with a first student report in the last 7 days.${spA ? ` Most student reports this week: <b style="color:var(--ink)">${esc(spA.state)}</b> with ${fmt(spA.n)}.` : ""}</div>`}</div>`;
+    const jumpS = `<div class="card action callout" data-go="${J ? `gaps?state=${J.st}` : spA ? `gaps?state=${spA.st}` : "gaps"}"><div class="sec-note">biggest state jump this week · new schools</div>${J
+      ? `<div class="spikeblk">${stateShape(J.st)}<div class="stat40 spikest" style="margin-top:4px">${esc(J.state)}</div><div class="b pretty" style="margin-top:4px"><b style="color:var(--ink)">${fmt(J.new_schools_7d)}</b> new schools in the last 7 days (${fmt(J.new_schools_prev)} the week before), from <b style="color:var(--ink)">${fmt(J.n)}</b> reports. <b style="color:var(--ink)">${fmt(J.schools_total)}</b> schools so far.</div></div>`
+      : `<div class="sub12" style="margin-top:8px">No state added 3+ new schools in the last 7 days.${spA ? ` Most reports: <b style="color:var(--ink)">${esc(spA.state)}</b>, ${fmt(spA.n)}.` : ""}</div>`}</div>`;
     const dotsOf = (val, n) => `<div style="display:flex;gap:10px;align-items:center">${Array.from({ length: n }, (_, i) => { const f = Math.max(0, Math.min(1, val - i)); return `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true"><defs><clipPath id="psd${i}"><rect x="0" y="0" width="${(30 * f).toFixed(1)}" height="30"/></clipPath></defs><circle cx="15" cy="15" r="13" fill="var(--track)"/><circle cx="15" cy="15" r="13" fill="var(--study)" clip-path="url(#psd${i})"/></svg>`; }).join("")}</div>`;
-    const perSchoolS = `<div class="card action callout"><div class="sec-note">student reports per school, average</div>
+    const perSchoolS = `<div class="card action callout"><div class="sec-note">reports per school, average</div>
       <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px"><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div class="stat40" style="line-height:1">${perSchool == null ? "—" : perSchool.toFixed(1)}</div>${perSchool == null ? "" : dotsOf(perSchool, Math.max(4, Math.ceil(perSchool)))}</div>
-      <div class="sub12">${PS.median != null ? `median ${fmt(PS.median)}` : ""}${PS.max ? ` · most from one school ${fmt(PS.max)}` : ""}</div></div></div>`;
+      <div class="sub12">${PS.median != null ? `median ${fmt(PS.median)}` : ""}${PS.max ? ` · max ${fmt(PS.max)}` : ""}</div></div></div>`;
     const tiles = key === "student" ? dailyS + jumpS + perSchoolS
       : tile(`Schools with a ${noun} report this cycle`, fmt(R.schools), `${fmt(R.valid_reports)} valid ${noun} reports`) +
         tile(`Schools ${noun}s put on the map`, fmt(R.new_schools), "first-ever report came from a " + noun) +
@@ -1117,13 +1117,13 @@
     const wkS = wkR.slice(-12), wksLeftS = ((d.velocity || {}).pace || {}).weeks_left, sch4 = last4.length ? last4.reduce((a, w) => a + (w.schools || 0), 0) / last4.length : 0;
     const projS = wksLeftS != null && fullW.length ? Math.round((R.valid_reports || 0) + avg4 * wksLeftS) : null;
     const new4 = last4.length ? last4.reduce((a, w) => a + (w.new_schools || 0), 0) / last4.length : 0;
-    const paceCardS = `<div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Pace</div><div class="sec-note">student reports and new schools per week · ${wkS.length} weeks</div></div>
+    const paceCardS = `<div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Pace</div><div class="sec-note">per week · ${wkS.length} weeks</div></div>
         <div class="pace-stats">
-          <div><div class="stat28" style="color:var(--study)">${projS == null ? "—" : fmt(projS)}</div><div class="sub12">student reports by ${my(TARGET)} at this pace${fullW.length ? ` (${fmt(Math.round(avg4))}/wk)` : ""}</div></div>
+          <div><div class="stat28" style="color:var(--study)">${projS == null ? "—" : fmt(projS)}</div><div class="sub12">by ${my(TARGET)} at this pace${fullW.length ? ` (${fmt(Math.round(avg4))}/wk)` : ""}</div></div>
           <div><div class="stat28">${fmt(Math.round(new4))}</div><div class="sub12">new schools per week, 4-week average</div></div>
         </div>
         ${linesChart(wkS, [{ name: "reports", val: (w) => w.reports }, { name: "new schools", val: (w) => w.new_schools || 0 }], (w) => mdy(w.week_start), (w) => `${fmt(w.reports)} valid student reports · ${fmt(w.new_schools || 0)} new schools`)}
-        <div class="sub12" style="margin-top:8px">Valid student reports and new schools (the school's first student report) per week. Open dot: this week so far.</div></div>`;
+        <div class="sub12" style="margin-top:8px">Open dot: this week so far.</div></div>`;
     const weeklyCard = key === "student" ? paceCardS : `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">${noun[0].toUpperCase() + noun.slice(1)} reports per week</div>
         ${weekLine(wkR, (w) => w.reports, (w) => `${fmt(w.reports)} valid ${noun} reports`)}
         <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
@@ -1138,9 +1138,9 @@
     const cumS = (R.daily || []).map((x) => { cs += x.valid || 0; return { ...x, cs }; });
     const cumCardS = key === "student" ? `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Student reports since launch</div>
         ${linesChart(cumS, [{ name: "valid student reports", val: (x) => x.cs }], (x) => mdy(x.date), (x) => `${fmt(x.cs)} student reports so far · ${fmt(x.valid)} that day`)}
-        <div class="sub12" style="margin-top:10px">Cumulative valid student reports since ${mdy((d.cycle.start || "").slice(0, 10))}. The steeper the curve, the faster students are coming in.</div></div>` : "";
+        </div>` : "";
     const spike = R.spike && key !== "student" ? spikeCard((R.spike || {}).all, "mshs", noun) : "";   // Sadie: no state card on Students
-    const leaderCard = `<div class="card"><div class="card-title">States with the most ${noun}-reported schools</div><div class="ranked" style="margin-top:6px">${(R.top_states || []).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`;
+    const leaderCard = `<div class="card"><div class="card-title">${key === "student" ? "Top states by schools" : `States with the most ${noun}-reported schools`}</div><div class="ranked" style="margin-top:6px">${(R.top_states || []).map((g) => `<div class="row" data-go="gaps?state=${g.st}"><span class="n">${esc((byCode[g.st] || {}).state || g.st)}</span><span class="v">${fmt(g.schools)} <small>${g.schools === 1 ? "school" : "schools"}</small></span></div>`).join("") || `<div class="sec-note">—</div>`}</div></div>`;
     // Students (Sadie, Dec 8, 2026): reports since launch, Pace and the state leaderboard share one three-column row
     const body = (key === "student"
       ? spike + stateTracker + srcCards + `<div class="grid3" style="grid-column:1/-1">${cumCardS}${weeklyCard}${leaderCard}</div>`
