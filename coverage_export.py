@@ -689,22 +689,22 @@ def main():
                       "new_mshs_7d": sum(1 for r in in7 if r.get("coverage_rank") == 1 and lv3(r["ncessch"]) == "mshs"),
                       "new_elem_7d": sum(1 for r in in7 if r.get("coverage_rank") == 1 and lv3(r["ncessch"]) == "elementary")}
         by_role[role]["spike"] = spk
-        # biggest state jump this week, this role only (Sadie, Dec 8, 2026): the Overview rule (20+ reports in 7 days and 3x the 7 before)
+        # biggest state jump this week, this role only, counted in schools (Sadie, Dec 8, 2026): the state that added the most schools
+        # (first report from this role) in the last 7 days, 3 or more, with the week before and the reports behind them
         rk = [r for r in rs if r["ncessch"] and r["ncessch"] in by_id]
-        st_now = collections.Counter(by_id[r["ncessch"]]["st"] for r in rk if _win(r, sd7, now.date()))
-        st_prev = collections.Counter(by_id[r["ncessch"]]["st"] for r in rk if _win(r, sd14, sd7 - timedelta(days=1)))
-        cands = [(n / max(st_prev.get(st, 0), 1), st, n) for st, n in st_now.items() if n >= 20 and n >= 3 * max(st_prev.get(st, 0), 1)]
-        if cands:
-            ratio, st, n = max(cands)
+        new7 = collections.Counter(by_id[sid]["st"] for sid, t in first_at.items() if sid in by_id and t and sd7 <= t.date() <= now.date())
+        newp = collections.Counter(by_id[sid]["st"] for sid, t in first_at.items() if sid in by_id and t and sd14 <= t.date() < sd7)
+        if new7 and max(new7.values()) >= 3:
+            st = max(new7, key=lambda x: (new7[x], -newp.get(x, 0)))
             in7 = [r for r in rk if by_id[r["ncessch"]]["st"] == st and _win(r, sd7, now.date())]
-            sch7 = {r["ncessch"] for r in in7}
-            top_s = collections.Counter(r["ncessch"] for r in in7).most_common(1)[0]
-            by_role[role]["state_jump"] = {"st": st, "state": in7[0]["state_name"], "n": n, "prev": st_prev.get(st, 0), "ratio": round(ratio, 1),
-                                           "schools_7d": len(sch7), "new_schools_7d": sum(1 for sid in sch7 if first_at.get(sid) and first_at[sid].date() >= sd7),
-                                           "top_school": {"name": by_id[top_s[0]]["school_name"], "n": top_s[1]} if top_s[1] >= 8 and top_s[1] / len(in7) >= 0.5 else None}
+            by_role[role]["state_jump"] = {"st": st, "state": in7[0]["state_name"] if in7 else st, "new_schools_7d": new7[st], "new_schools_prev": newp.get(st, 0),
+                                           "schools_7d": len({r["ncessch"] for r in in7}), "n": len(in7),
+                                           "schools_total": sum(1 for sid in per_sch if sid in by_id and by_id[sid]["st"] == st)}
         else:
             by_role[role]["state_jump"] = None
         # reports-per-school buckets (how deep the typical school goes)
+        top = sorted(per_sch.values(), reverse=True)
+        by_role[role]["per_school"]["top10_reports"] = sum(top[:10])              # concentration: reports from the ten biggest schools
         by_role[role]["per_school"]["buckets"] = {"1": sum(1 for v in per_sch.values() if v == 1), "2_4": sum(1 for v in per_sch.values() if 2 <= v <= 4),
                                                   "5_9": sum(1 for v in per_sch.values() if 5 <= v <= 9), "10plus": sum(1 for v in per_sch.values() if v >= 10)}
     by_role["district_librarian"] = {"reports": sum(1 for r in responses if r["role"] == "district_librarian" and r["valid"])}
@@ -848,6 +848,7 @@ def main():
                                     "reports": sum(1 for r in role_rs if r["week"] == w["week_start"]),
                                     "schools": len({r["ncessch"] for r in role_rs if r["week"] == w["week_start"] and r["ncessch"]}),
                                     "new_schools": sum(1 for wk_ in role_first.values() if wk_ == w["week_start"]),
+                                    "mean_per_school": (lambda n_, k_: round(n_ / k_, 2) if k_ else None)(sum(1 for r in role_rs if r["week"] == w["week_start"]), len({r["ncessch"] for r in role_rs if r["week"] == w["week_start"] and r["ncessch"]})),
                                     "by_level": dict(collections.Counter(lv3(r["ncessch"]) for r in role_rs if r["week"] == w["week_start"] and r["ncessch"]))} for w in weekly]
         day0 = max(cycle_start.date(), (now - timedelta(days=120)).date())
         by_role[role]["daily"] = [{"date": str(dd), "valid": sum(1 for r in role_rs if r["recorded_at"] and r["recorded_at"].date() == dd),
@@ -1031,6 +1032,13 @@ def main():
     for tg in sorted({k[0] for k in by_td}):
         for ev in scan(lambda dd, t_=tg: by_td.get((t_, dd), []), 8):
             events.append({**ev, "kind": "utm", "key": tg})
+    # one row per utm tag (Sadie, Dec 8, 2026): an ad that runs for days, with quiet days between its spikes, is one story, not several
+    by_tag = collections.defaultdict(list)
+    for ev in [e for e in events if e["kind"] == "utm"]:
+        by_tag[ev["key"]].append(ev)
+    events = [e for e in events if e["kind"] != "utm"]
+    for tg, evs in by_tag.items():
+        events.append({"start": min(e["start"] for e in evs), "end": max(e["end"] for e in evs), "base": min(e["base"] for e in evs), "kind": "utm", "key": tg})
     for ev in scan(lambda dd: by_d.get(dd, []), 40):
         events.append({**ev, "kind": "all", "key": ""})
     rows_of = lambda ev: [r for k in range((ev["end"] - ev["start"]).days + 1) for r in
