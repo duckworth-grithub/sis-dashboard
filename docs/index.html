@@ -1162,7 +1162,7 @@
     const new4 = last4.length ? last4.reduce((a, w) => a + (w.new_schools || 0), 0) / last4.length : 0;
     // Sadie, Dec 9, 2026: project schools the same way as reports (schools with a student report so far + the 4-week average of new schools x weeks left)
     const projSch = wksLeftS != null && fullW.length ? Math.round((R.schools || 0) + new4 * wksLeftS) : null;
-    const paceCardS = `<div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Pace</div><div class="sec-note">per week · ${wkS.length} weeks</div></div>
+    const paceCardS = `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Pace</div>
         <div class="pace-stats">
           <div><div class="stat28" style="color:var(--study)">${projS == null ? "—" : fmt(projS)}</div><div class="sub12">reports by ${my(TARGET)}${fullW.length ? ` at ${fmt(Math.round(avg4))}/wk` : ""}</div></div>
           <div><div class="stat28" style="color:var(--chalk)">${projSch == null ? "—" : fmt(projSch)}</div><div class="sub12">schools by ${my(TARGET)}${fullW.length ? ` at ${fmt(Math.round(new4))}/wk` : ""}</div></div>
