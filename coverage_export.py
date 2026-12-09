@@ -1018,8 +1018,11 @@ def main():
     tag_of = lambda r: (src_label(r), clean_tag(r.get("utm_medium")), clean_tag(r.get("utm_campaign")))
     tag_txt = lambda k: " · ".join(x for x in k if x)
     by_sd, by_td, by_d = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list)
+    by_schd = collections.defaultdict(list)
     for r in valr:
         dd = r["recorded_at"].date()
+        if r["ncessch"] in by_id:
+            by_schd[(r["ncessch"], dd)].append(r)
         by_sd[(r["state_name"], dd)].append(r)
         by_d[dd].append(r)
         if src_label(r) != "untagged":
@@ -1059,8 +1062,17 @@ def main():
         events.append({"start": min(e["start"] for e in evs), "end": max(e["end"] for e in evs), "base": min(e["base"] for e in evs), "kind": "utm", "key": tg})
     for ev in scan(lambda dd: by_d.get(dd, []), 40):
         events.append({**ev, "kind": "all", "key": ""})
+    state_evs = [e for e in events if e["kind"] == "state"]
+    for sid in sorted({k[0] for k, v in by_schd.items() if len(v) >= 8 and k[1] >= d30}):
+        st_nm = by_id[sid]["state_name"]
+        for ev in scan(lambda dd, s_=sid: by_schd.get((s_, dd), []), 8):
+            # a state spike on the same days already tells this story (one school, one district or a send)
+            if any(e["key"] == st_nm and e["start"] <= ev["end"] and ev["start"] <= e["end"] for e in state_evs):
+                continue
+            events.append({**ev, "kind": "school", "key": sid})
     rows_of = lambda ev: [r for k in range((ev["end"] - ev["start"]).days + 1) for r in
-                          (by_sd.get((ev["key"], ev["start"] + timedelta(days=k)), []) if ev["kind"] == "state" else
+                          (by_schd.get((ev["key"], ev["start"] + timedelta(days=k)), []) if ev["kind"] == "school" else
+                           by_sd.get((ev["key"], ev["start"] + timedelta(days=k)), []) if ev["kind"] == "state" else
                            by_td.get((ev["key"], ev["start"] + timedelta(days=k)), []) if ev["kind"] == "utm" else
                            by_d.get(ev["start"] + timedelta(days=k), []))]
     # a national spike that is mostly one state is that state's spike; otherwise fold the state spikes inside it into the national row
@@ -1101,7 +1113,9 @@ def main():
         top_school = collections.Counter(r["ncessch"] for r in rows if r["ncessch"]).most_common(1)
         top_district = collections.Counter(by_id[r["ncessch"]]["leaid"] for r in rows if r["ncessch"] in by_id and by_id[r["ncessch"]]["leaid"]).most_common(1)
         school_share = top_school[0][1] / len(rows) if top_school and rows else 0.0
-        if ev["kind"] == "utm":
+        if ev["kind"] == "school":
+            explained, hits, standing = ("utm" if share >= 0.5 else "school"), [], None
+        elif ev["kind"] == "utm":
             # a tag explains itself; the tracker is only cited when a row names this campaign, or it is a paid send and the tag is paid
             camp, medium = ev["key"][2], ev["key"][1]
             hits = [o for o in hits if (o.get("campaign") and o["campaign"] == camp)
@@ -1116,11 +1130,13 @@ def main():
         else:
             explained = "utm" if share >= 0.5 else "tracker" if hits else "standing" if standing else "partial" if share >= 0.15 else "unknown"
         hit = best_hit(hits, st_name)
-        st_code = next((by_id[r["ncessch"]]["st"] for r in rows if r["ncessch"] and r["ncessch"] in by_id), "") if ev["kind"] == "state" else ""
-        top_states = collections.Counter(r["state_name"] for r in rows if r["state_name"]).most_common(5) if ev["kind"] != "state" else []
+        st_code = next((by_id[r["ncessch"]]["st"] for r in rows if r["ncessch"] and r["ncessch"] in by_id), "") if ev["kind"] in ("state", "school") else ""
+        sch_row = by_id.get(ev["key"], {}) if ev["kind"] == "school" else {}
+        top_states = collections.Counter(r["state_name"] for r in rows if r["state_name"]).most_common(5) if ev["kind"] not in ("state", "school") else []
         if ev["kind"] == "all" and folded.get((ev["start"], ev["end"])):
             top_states = [(nm, n) for n, nm in sorted(folded[(ev["start"], ev["end"])], reverse=True)[:5]]
-        spikes.append({"kind": ev["kind"], "name": tag_txt(ev["key"]) if ev["kind"] == "utm" else (ev["key"] or "All states"), "st": st_code,
+        spikes.append({"kind": ev["kind"], "name": tag_txt(ev["key"]) if ev["kind"] == "utm" else sch_row.get("school_name", "") if ev["kind"] == "school" else (ev["key"] or "All states"), "st": st_code,
+                       "place": " · ".join(x for x in (sch_row.get("district", ""), sch_row.get("state_name", "")) if x) if ev["kind"] == "school" else "",
                        "start": str(ev["start"]), "end": str(ev["end"]), "days": days, "n": len(rows),
                        "ratio": round(len(rows) / days / max(ev["base"], 1), 1),
                        "by_survey": dict(collections.Counter(r["survey"] for r in rows)),
