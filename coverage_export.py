@@ -664,8 +664,21 @@ def main():
             if sid in by_id and by_id[sid]["st"] and by_id[sid]["st"] not in st_first and t:
                 st_first[by_id[sid]["st"]] = {"st": by_id[sid]["st"], "state": by_id[sid]["state_name"], "at": iso(t)}
         by_role[role]["state_firsts"] = sorted(st_first.values(), key=lambda x: x["at"], reverse=True)
-        by_role[role]["cov"] = {"mshs": role_cov(lambda s_: s_["level"] in ("middle", "high") and s_["eligible"]),
-                                "mshs_nces": role_cov(lambda s_: s_.get("nces_mshs") and s_["eligible"])}
+        # Students only (Sadie, Dec 9, 2026): the survey is 13 and older, so a school whose highest grade is 6 or lower has almost no one
+        # who can take it. Those schools leave the student lane's denominator and counts under both definitions. Coverage and the other
+        # tabs are untouched. A missing or ungraded top grade is kept.
+        def top_grade(s_):
+            h = str(s_.get("grade_hi") or "").strip().lower()
+            return 0 if h in ("pk", "kg", "k") else int(h) if h.isdigit() else None
+        reach = (lambda s_: top_grade(s_) is None or top_grade(s_) >= 7) if role == "student" else (lambda s_: True)
+        keep_g = lambda s_: s_["level"] in ("middle", "high") and s_["eligible"] and reach(s_)
+        keep_n = lambda s_: s_.get("nces_mshs") and s_["eligible"] and reach(s_)
+        by_role[role]["cov"] = {"mshs": role_cov(keep_g), "mshs_nces": role_cov(keep_n)}
+        if role == "student":
+            for k_, keep_ in (("mshs", keep_g), ("mshs_nces", keep_n)):
+                by_role[role]["cov"][k_]["eligible"] = sum(1 for s_ in schools if keep_(s_))
+            by_role[role]["cov"]["mshs"]["left_out_k6"] = sum(1 for s_ in schools if s_["level"] in ("middle", "high") and s_["eligible"] and not reach(s_))
+            by_role[role]["cov"]["mshs_nces"]["left_out_k6"] = sum(1 for s_ in schools if s_.get("nces_mshs") and s_["eligible"] and not reach(s_))
         by_role[role]["per_school"] = {"mean": round(len(rs) / len(per_sch), 2) if per_sch else None,
                                        "median": statistics.median(per_sch.values()) if per_sch else None,
                                        "max": max(per_sch.values()) if per_sch else None}   # how many reports a school tends to send (Sadie, Dec 8, 2026)
