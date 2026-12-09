@@ -840,7 +840,7 @@
   const SRC = d.sources || {}, srcName = (x) => x === "untagged" ? '<span style="color:var(--muted)">untagged</span>' : esc(x);
   // spikes in the last 30 days, with what explains each one (replaces the outreach tables, Nov 4)
   const SPK = d.spikes || { events: [], window_days: 30 };
-  const SPK_NOTE = "a state, a utm tag or the whole country with 3× its usual reports in a day (8+; 40+ for all states)";
+  const SPK_NOTE = "a state, a school, a utm tag or the whole country with 3× its usual reports in a day (8+; 40+ for all states)";
   const spikesList = (events, survey) => {
     const rows = survey ? events.filter((e) => ((e.by_survey || {})[survey] || 0) >= Math.max(3, 0.25 * e.n)) : events;
     if (!rows.length) return `<div class="sec-note" style="margin-top:10px">No spikes in the last ${SPK.window_days} days${survey ? ` with ${survey} reports` : ""}.</div>`;
@@ -850,6 +850,7 @@
     const tagChips = (e) => (e.tags || []).map((t) => `<span class="spk-tag">${esc(t.name)} <small>${fmt(t.n)}</small></span>`).join(" ");
     const isAd = (e) => e.kind === "utm" && /paid_social|paid|cpc/.test(e.name || "");   // green only for ads (Sadie, Dec 8, 2026); chatgpt.com, jea etc. are tags, not ads
     const why = (e) => {
+      if (e.kind === "school") return e.explained === "utm" ? `<span class="spk-badge ok">UTM</span> ${tagChips(e)}` : `<span class="spk-badge ok">One school</span> <span class="sub12">answering together · no state-wide spike</span>`;
       if (e.kind === "utm") return `${isAd(e) ? `<span class="spk-badge ok">Ad</span>` : `<span class="spk-badge tag">Tag</span>`} this tag${e.hit ? ` · on the tracker as ${hit(e)}` : ""}`;
       if (e.explained === "utm") return `<span class="spk-badge ok">UTM</span> ${tagChips(e)}`;
       if (e.explained === "school") return `<span class="spk-badge ok">One school</span> ${esc((e.school || {}).name || "")} <small style="color:var(--muted)">${fmt((e.school || {}).n || 0)} of ${fmt(e.n)} reports</small>`;
@@ -859,10 +860,10 @@
       if (e.explained === "partial") return `<span class="spk-badge warn">Partly tagged</span> ${tagChips(e)} <span class="sub12">· ${pct(100 - e.tagged_share)} untagged, nothing on the tracker</span>`;
       return `<span class="spk-badge warn">Unknown</span> <span class="sub12">no tags, nothing on the tracker in the week before</span>`;
     };
-    const kindTag = (e) => `<span class="spk-kind">${e.kind === "utm" ? "utm tag" : e.kind === "all" ? "national" : "state"}</span>`;
+    const kindTag = (e) => `<span class="spk-kind">${e.kind === "utm" ? "utm tag" : e.kind === "all" ? "national" : e.kind === "school" ? "school" : "state"}</span>`;
     return `<div class="spk-list">${rows.map((e) => `<div class="spk-row ${isAd(e) ? "utm" : ""}">
         <div class="spk-when">${mdy(e.start)}${e.end !== e.start ? "–" + mdy(e.end) : ""}</div>
-        <div class="spk-what">${kindTag(e)}<b${e.kind === "state" && e.st ? ` data-go="bystate?state=${e.st}" style="cursor:pointer"` : ""}>${esc(e.name)}</b>${where(e)}</div>
+        <div class="spk-what">${kindTag(e)}<b${e.kind === "state" && e.st ? ` data-go="bystate?state=${e.st}" style="cursor:pointer"` : ""}>${esc(e.name)}</b>${e.place ? `<div class="sub12">${esc(e.place)}</div>` : where(e)}</div>
         <div class="spk-n"><b>${fmt(e.n)}</b> reports${e.new_mshs != null && survey !== "student" ? ` · <b>${fmt(e.new_mshs)}</b> new MS/HS` : ""} <small style="color:var(--muted)">${e.ratio}× usual · ${who(e)}</small></div>
         <div class="spk-why">${why(e)}</div></div>`).join("")}</div>`;
   };
