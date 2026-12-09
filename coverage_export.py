@@ -28,6 +28,14 @@ import sys
 import time
 import zipfile
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+# Days and weeks on the dashboard turn over at midnight Eastern, not UTC (Sadie, Dec 8, 2026): the evening's reports were landing on
+# "tomorrow" from 7 pm ET. Response times and "now" are converted to Eastern as they come in, so every .date() below is an Eastern
+# calendar date. Timestamps written to the data file stay UTC (iso()); as_of carries the Eastern date.
+ET = ZoneInfo("America/New_York")
+def et(d):
+    return d.astimezone(ET) if d else None
 
 from common import HERE, load_config, load_state_codes, norm_state, parse_dt, iso, read_csv, write_csv, to_int, truthy, glob_match
 
@@ -130,8 +138,8 @@ def normalize_csv(survey, rows):
     out = []
     for r in rows:
         meta = {
-            "response_id": r.get("ResponseId", ""), "start_at": parse_dt(r.get("StartDate")),
-            "recorded_at": parse_dt(r.get("RecordedDate")) or parse_dt(r.get("EndDate")) or parse_dt(r.get("StartDate")),
+            "response_id": r.get("ResponseId", ""), "start_at": et(parse_dt(r.get("StartDate"))),
+            "recorded_at": et(parse_dt(r.get("RecordedDate")) or parse_dt(r.get("EndDate")) or parse_dt(r.get("StartDate"))),
             "finished": truthy(r.get("Finished")), "progress": to_int(r.get("Progress")),
             "duration_s": to_int(r.get("Duration (in seconds)", r.get("Duration"))),
             "distribution_channel": (r.get("DistributionChannel") or "").lower() or ("preview" if r.get("Status") == "Survey Preview" else ""),
@@ -151,8 +159,8 @@ def normalize_api(survey, responses):
         v = x.get("values", {})
         meta = {
             # the JSON export carries the R_ id in values._recordId (top-level responseId is absent when fields are whitelisted)
-            "response_id": (x.get("responseId") or v.get("_recordId") or x.get("_recordId") or "").strip(), "start_at": parse_dt(v.get("startDate")),
-            "recorded_at": parse_dt(v.get("recordedDate")) or parse_dt(v.get("endDate")) or parse_dt(v.get("startDate")),
+            "response_id": (x.get("responseId") or v.get("_recordId") or x.get("_recordId") or "").strip(), "start_at": et(parse_dt(v.get("startDate"))),
+            "recorded_at": et(parse_dt(v.get("recordedDate")) or parse_dt(v.get("endDate")) or parse_dt(v.get("startDate"))),
             "finished": truthy(v.get("finished")), "progress": to_int(v.get("progress")), "duration_s": to_int(v.get("duration")),
             "distribution_channel": (v.get("distributionChannel") or "").lower(),
         }
@@ -280,7 +288,7 @@ def load_channel_rules(path, partner_slugs):
 
 # ----------------------------------------------------------------------------- time helpers
 def week_start(d):
-    d = d.astimezone(timezone.utc).date()
+    d = d.astimezone(ET).date()
     return d - timedelta(days=d.weekday())
 
 
@@ -304,9 +312,10 @@ def main():
     ap.add_argument("--publish-dir", default=None, help="also write the PUBLISHABLE subset here: index.html, assets/, coverage-data.json, lists/state/*.json (never responses.csv)")
     a = ap.parse_args()
     cfg = load_config(a.config)
-    now = parse_dt(a.today) if a.today else datetime.now(timezone.utc)
+    now = et(parse_dt(a.today)) if a.today else datetime.now(ET)
     if a.today and len(a.today) == 10:
-        now = now.replace(hour=23, minute=59, second=59)
+        y_, m_, d_ = (int(x) for x in a.today.split("-"))
+        now = datetime(y_, m_, d_, 23, 59, 59, tzinfo=ET)   # a bare date means the end of that Eastern day
     cycle_start = parse_dt(cfg["cycle_start"])
     test_mode = bool(cfg.get("test_mode"))
     if test_mode:
@@ -726,12 +735,12 @@ def main():
     # new schools (first report) by week / day / level / state / channel
     firsts = [s for s in elig if s["newly_represented_at"]]
     for s in firsts:
-        s["_first"] = parse_dt(s["newly_represented_at"])
+        s["_first"] = et(parse_dt(s["newly_represented_at"]))
     twos = [s for s in elig if s["reached_two_at"]]
     for s in twos:
-        s["_second"] = parse_dt(s["reached_two_at"])
+        s["_second"] = et(parse_dt(s["reached_two_at"]))
     for s in firsts:
-        s.setdefault("_second", parse_dt(s["reached_two_at"]) if s["reached_two_at"] else None)
+        s.setdefault("_second", et(parse_dt(s["reached_two_at"])) if s["reached_two_at"] else None)
     weeks_n = cfg.get("weekly_chart_weeks", 12)
     week_list = [w for w in (this_wk - timedelta(days=7 * i) for i in range(weeks_n, -1, -1)) if w >= week_start(cycle_start)]
     weekly = []
@@ -1330,7 +1339,7 @@ def main():
     write_csv(os.path.join(a.out, "schools.csv"), schools, base_cols)
 
     data = {
-        "generated_at": iso(datetime.now(timezone.utc)), "as_of": iso(now), "synthetic": synthetic, "test_mode": test_mode,
+        "generated_at": iso(datetime.now(timezone.utc)), "as_of": now.isoformat(timespec="seconds"), "synthetic": synthetic, "test_mode": test_mode,
         "pending_launch": pending_launch,
         "cycle": {"name": cfg["cycle_name"], "start": iso(cycle_start)}, "fresh_start_levels": sorted(fresh_levels),
         "ccd_loaded": any(s["level"] != "unknown" for s in schools), "historical_loaded": any(s.get("hist_represented") == "true" for s in schools),
@@ -1357,7 +1366,7 @@ def main():
         # all valid reports in this state (students, educators, librarians) by day and by full utm tag (source · medium · campaign),
         # so the By state page can show a state partner whether their outreach is landing, for any start date, with or without
         # students or tags. Counts only; no respondent-level data. (recorded_at became an ISO string for the private report above.)
-        rat = lambda r: parse_dt(r["recorded_at"]) if isinstance(r["recorded_at"], str) else r["recorded_at"]
+        rat = lambda r: et(parse_dt(r["recorded_at"])) if isinstance(r["recorded_at"], str) else r["recorded_at"]
         rs_st = [r for r in responses if r["valid"] and r["survey"] in ("student", "educator", "librarian") and r["state_name"] == st_name
                  and not (rat(r) and rat(r) < cycle_start)]
         tag_of = lambda r: (src_label(r), clean_tag(r.get("utm_medium")), clean_tag(r.get("utm_campaign")))
