@@ -307,6 +307,21 @@
   .srow .card { display: flex; flex-direction: column; }
   .srow .legend-l, .srow .lgd { margin-top: 6px; }
   @media (max-width: 900px) { .srcrow { grid-template-columns: minmax(0, 1fr); } }
+  .cyc-stats { display: flex; gap: 48px; margin-top: 18px; flex-wrap: wrap; }
+  .spark { max-height: 120px; }                                                                      /* tablets: a full-width card must not blow the sparkline and its labels up */
+  .srcrow thead th { white-space: normal; }
+  @media (max-width: 1180px) { .srcrow thead th { font-size: 11px; letter-spacing: 0.03em; padding-left: 4px; padding-right: 4px; } .srcrow td { padding-left: 4px; padding-right: 4px; } }
+  @media (max-width: 760px) {
+    .cyc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }      /* three counts on one line */
+    .cyc-stats .stat40 { font-size: 28px; }
+    .srcrow table.eq { min-width: 0; }                                                               /* four columns fit; no sideways scroll */
+    .srcrow thead th { padding-left: 4px; padding-right: 4px; letter-spacing: 0.03em; font-size: 11px; white-space: normal; }
+    .srcrow td { padding-left: 4px; padding-right: 4px; }
+    .srcrow > .card:last-child svg { width: min(100%, 160px) !important; }                           /* smaller donut on phones */
+    .spk-list .spk-row { grid-template-columns: 78px minmax(0, 1fr); gap: 4px 12px; }                /* date | what, then counts and cause full width */
+    .spk-list .spk-row .spk-n, .spk-list .spk-row .spk-why { grid-column: 1 / -1; }
+    .spk-list .spk-n small { display: inline; margin-left: 6px; }
+  }
   .spk-list { margin-top: 6px; }
   .spk-row { display: grid; grid-template-columns: 120px 1.1fr 1fr 1.6fr; gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--rule-in); font-size: 14px; }
   .spk-row:first-child { border-top: 0; }
@@ -1052,8 +1067,8 @@
       const rows = bs.slice().sort((a, b) => (b.schools || 0) - (a.schools || 0) || (b.valid || 0) - (a.valid || 0));
       const fin = (x) => x.starts ? pct(100 * (x.valid || 0) / x.starts, 0) : "—", n0 = (v) => v == null ? "—" : fmt(v);
       return `<div class="card" style="grid-column:1/-1"><div class="card-title">Where student reports come from</div>
-        ${rows.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num">Reports</th><th class="num wkcol">Reports<br>this week</th><th class="num">Schools</th><th class="num">New schools</th><th class="num wkcol">New schools<br>this week</th><th class="num">Finish rate</th></tr></thead>
-        <tbody>${rows.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol">${fmt(x.this_week)}</td><td class="num"><b>${fmt(x.schools)}</b></td><td class="num">${n0(x.first_schools)}</td><td class="num wkcol">${n0(x.first_schools_this_week)}</td><td class="num">${fin(x)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No student responses yet.</div>`}</div>`;
+        ${rows.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num">Reports</th><th class="num wkcol phone-hide">Reports<br>this week</th><th class="num">Schools</th><th class="num">New schools</th><th class="num wkcol phone-hide">New schools<br>this week</th><th class="num phone-hide">Finish rate</th></tr></thead>
+        <tbody>${rows.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol phone-hide">${fmt(x.this_week)}</td><td class="num"><b>${fmt(x.schools)}</b></td><td class="num">${n0(x.first_schools)}</td><td class="num wkcol phone-hide">${n0(x.first_schools_this_week)}</td><td class="num phone-hide">${fin(x)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No student responses yet.</div>`}</div>`;
     }
     return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where ${noun} reports come from</div>${noun === "student" ? "" : `<div class="sec-note">${pct(S.tagged_share)} of ${noun} starts carried a utm tag</div>`}</div>
         ${bs.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num tagcol">Starts</th><th class="num">Valid</th><th class="num wkcol">This wk</th>${levelCols ? `<th class="num tagcol">MS/HS</th><th class="num tagcol">Elem</th>` : ""}${noun === "student" ? `<th class="num">Schools</th>` : `<th class="num">New schools</th><th class="num wkcol">This wk</th>`}</tr></thead>
@@ -1103,7 +1118,7 @@
     el.innerHTML = `<div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:700">Last 30 days</span></div>
       <div class="srcs" style="gap:6px">${st.map(([l, n2, col]) => `<div style="align-items:center;gap:10px"><span style="color:var(--slate);width:124px;flex-shrink:0">${l}</span><span style="flex:1;height:8px;background:var(--track);border-radius:999px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(2, Math.round(100 * n2 / fmax))}%;background:${col};border-radius:999px"></i></span><b style="width:64px;text-align:right">${fmt(n2)}</b></div>`).join("")}</div></div>
     <div class="review"><div style="width:100%"><div style="font-size:13px;font-weight:700">${esc(d.cycle.name)}</div>
-      <div style="display:flex;gap:48px;margin-top:18px;flex-wrap:wrap">
+      <div class="cyc-stats">
         <div><div class="stat40">${fmt(sfc.starts)}</div><div class="sub12" style="margin-top:6px">started</div></div>
         <div class="phone-hide"><div class="stat40">${fmt(sfc.completes)}</div><div class="sub12" style="margin-top:6px">completed</div></div>
         <div><div class="stat40">${fmt(sfc.valid)}</div><div class="sub12" style="margin-top:6px">NCES matched</div></div>
