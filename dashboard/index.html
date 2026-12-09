@@ -1066,7 +1066,8 @@
     const bs = S.by_source || [], mx = Math.max(1, ...bs.map((x) => x.valid));
     // Students (Sadie, Dec 8, 2026): columns named for what they count and ordered for the schools goal; rows sorted by schools reached
     if (noun === "student") {
-      const rows = bs.slice().sort((a, b) => (b.schools || 0) - (a.schools || 0) || (b.valid || 0) - (a.valid || 0));
+      // sources with no valid report are left out (Sadie, Dec 9, 2026)
+      const rows = bs.filter((x) => (x.valid || 0) > 0).sort((a, b) => (b.schools || 0) - (a.schools || 0) || (b.valid || 0) - (a.valid || 0));
       const fin = (x) => x.starts ? pct(100 * (x.valid || 0) / x.starts, 0) : "—", n0 = (v) => v == null ? "—" : fmt(v);
       return `<div class="card" style="grid-column:1/-1"><div class="card-title">Where student reports come from</div>
         ${rows.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num">Reports</th><th class="num wkcol phone-hide">Reports<br>this week</th><th class="num">Schools</th><th class="num">New schools</th><th class="num wkcol phone-hide">New schools<br>this week</th><th class="num phone-hide">Finish rate</th></tr></thead>
