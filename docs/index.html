@@ -1084,9 +1084,9 @@
     const el = $("#studentBand"); if (!el) return;
     const R = (c.by_role || {}).student || {};
     if (P || !R.cov) { el.innerHTML = `<div><div class="band-top"><span class="band-kicker">MS/HS with a student report</span></div><div class="sub12" style="color:var(--light)">${PEND}.</div></div>`; return; }
-    const useN = mshsDef === "nces" && hasNces, HH = useN ? c.mshs_nces : c.mshs, S = useN ? R.cov.mshs_nces : R.cov.mshs, el_ = HH.eligible || 0;
+    const useN = mshsDef === "nces" && hasNces, HH = useN ? c.mshs_nces : c.mshs, S = useN ? R.cov.mshs_nces : R.cov.mshs, el_ = (S.eligible != null ? S.eligible : HH.eligible) || 0;   // students: schools that stop at grade 6 are out (survey is 13+)
     const p1 = el_ ? 100 * S.schools / el_ : 0, p2 = el_ ? 100 * S.two_plus / el_ : 0, pNone = el_ ? 100 * (el_ - S.schools) / el_ : 0;
-    const DEFS = [["grades", "schools with grades 6-12", "Any school serving grades 6-12, K-8 included"], ["nces", "NCES-classified MS/HS", "Schools NCES files as Middle, High or Secondary"]];
+    const DEFS = [["grades", "schools with grades 7-12", "Any school serving grades 7-12, K-8 included. Schools that stop at grade 6 are left out: the survey is 13 and older"], ["nces", "NCES-classified MS/HS", "Schools NCES files as Middle, High or Secondary, leaving out those that stop at grade 6"]];
     const MOODS = { "Students are showing up!": "megaphone", "Keep them coming!": "megaphone", "Reports make the map.": "map", "Every week adds to the map.": "map" };
     const defSelS = hasNces ? `<select class="defsel" aria-label="Which schools count as MS/HS" title="${DEFS.find((x) => x[0] === mshsDef)[2]}">${DEFS.map(([k, l, t]) => `<option value="${k}" title="${t}"${mshsDef === k ? " selected" : ""}>${l}</option>`).join("")}</select>` : "MS/HS";
     const sp = (R.spike || {}).all;
