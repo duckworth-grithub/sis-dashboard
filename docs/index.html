@@ -90,6 +90,10 @@
   .lvlsw .pill[aria-pressed="true"] { background: var(--chalk); color: #FFFFFF; }
   .band .ctx .defsel { font: inherit; font-weight: 700; color: #FFFFFF; background: rgba(255,255,255,0.12); border: 0; border-radius: 8px; padding: 2px 26px 2px 8px; margin: 0 2px; cursor: pointer; appearance: none; -webkit-appearance: none;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23C3E5CB' stroke-width='2'/></svg>"); background-repeat: no-repeat; background-position: right 9px center; }
+  /* dropdown inside a card title (Students: "Tagged reports / schools") */
+  .card-title .titlesel { font: inherit; font-weight: 700; letter-spacing: inherit; color: var(--chalk); background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231E4034' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center; border: 0; border-radius: 8px; padding: 3px 26px 3px 8px; margin-left: 2px; cursor: pointer; appearance: none; -webkit-appearance: none; }
+  .card-title .titlesel:hover { background-color: var(--light); }
+  .card-title .titlesel option { color: var(--ink); background: #FFFFFF; font-weight: 400; }
   .band .ctx .defsel:hover { background-color: rgba(255,255,255,0.2); }
   .band .ctx .defsel option { color: var(--ink); background: #FFFFFF; font-weight: 400; }
   .ranked .row.more { display: none; }
@@ -1179,8 +1183,7 @@
     const tagPieHtml = (mode) => { const S = SRC.student || {}, bsP = S.by_source || [], k = mode === "schools" ? "first_schools" : "valid";
       const all = bsP.reduce((a, x) => a + (x[k] || 0), 0), un = bsP.filter((x) => x.source === "untagged").reduce((a, x) => a + (x[k] || 0), 0);
       const tagP = all ? 100 * (all - un) / all : 0, f = Math.max(0, Math.min(100, tagP)) / 100, r = 44, C = 2 * Math.PI * r;
-      return `<div class="card-title">Tagged ${mode === "schools" ? "schools" : "reports"}</div>
-        <div class="lvlsw" id="tagMode" role="group" aria-label="Count reports or schools" style="margin-top:8px;gap:6px"><button class="pill" data-mode="reports" aria-pressed="${mode !== "schools"}">Reports</button><button class="pill" data-mode="schools" aria-pressed="${mode === "schools"}">Schools</button></div>
+      return `<div class="card-title">Tagged <select class="titlesel" id="tagMode" aria-label="Count reports or schools"><option value="reports"${mode !== "schools" ? " selected" : ""}>reports</option><option value="schools"${mode === "schools" ? " selected" : ""}>schools</option></select></div>
         <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-top:6px">
           <svg viewBox="0 0 120 120" role="img" style="width:min(100%,200px);height:auto" aria-label="${mode === "schools" ? `${pct(tagP)} of schools got their first student report through a tagged link` : `${pct(tagP)} of valid student reports carried a utm tag`}"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="18"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--study)" stroke-width="18" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="var(--chalk)">${pct(tagP, 0)}</text></svg>
           <div style="display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--slate);white-space:nowrap"><span><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(tagP)}</b></span><span><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - tagP)}</b></span></div></div>`; };
@@ -1205,7 +1208,7 @@
     $("#" + tilesId).innerHTML = tiles; $("#" + bodyId).innerHTML = body;
   }
   rolePage("student", "studentTiles", "studentBody", "student");
-  $("#studentBody").addEventListener("click", (e) => { const b = e.target.closest("#tagMode button[data-mode]"); if (!b || !window.__tagPieHtml) return; window.__tagMode = b.dataset.mode; $("#tagPie").innerHTML = window.__tagPieHtml(window.__tagMode); });
+  $("#studentBody").addEventListener("change", (e) => { const b = e.target.closest("#tagMode"); if (!b || !window.__tagPieHtml) return; window.__tagMode = b.value; $("#tagPie").innerHTML = window.__tagPieHtml(window.__tagMode); const n = $("#tagMode"); if (n) n.focus(); });
   rolePage("librarian", "libTiles", "libBody", "librarian");
   function renderEducators() {
     const R = (c.by_role || {}).educator || {}, EL = eduLevel === "elementary", SB = R.schools_by_level || {}, NB = R.new_by_level || {}, TW = R.this_week_by_level || {}, LW = R.last_week_by_level || {};
