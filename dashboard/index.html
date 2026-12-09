@@ -1174,14 +1174,18 @@
         <div class="sub12" style="margin-top:10px">${key === "student" ? "Students must be 13 or older, so student reports are MS/HS by definition. Student reports do not count toward the coverage figures on the other tabs; this tab is the student lane's own scoreboard." : key === "librarian" ? `Valid reports by branch: district ${fmt((R.by_branch || {}).valid_district)} (no school) · elementary-only ${fmt((R.by_branch || {}).valid_elementary)} · MS/HS ${fmt((R.by_branch || {}).valid_mshs)}. Responses on each path: ${fmt((R.by_branch || {}).district)} · ${fmt((R.by_branch || {}).elementary_only)} · ${fmt((R.by_branch || {}).mshs)}.` : ""}</div></div>`;
     // Students (Sadie, Dec 8, 2026): no standing states card and no "first report" card; states still at zero sit at the bottom of the top-states list in red
     const stateTracker = key === "student" ? "" : stateTrackerCard(R.states || (R.top_states || []).map((g) => g.st), noun);
-    const pieCard = (() => { // Sadie, Dec 9, 2026: "Tagged reports". Share of valid student reports that carried a utm tag (was the share of starts).
-      const S = SRC.student || {}, bsP = S.by_source || [], vAll = bsP.reduce((a, x) => a + (x.valid || 0), 0), vUn = bsP.filter((x) => x.source === "untagged").reduce((a, x) => a + (x.valid || 0), 0);
-      const tagP = vAll ? 100 * (vAll - vUn) / vAll : 0, f = Math.max(0, Math.min(100, tagP)) / 100, r = 44, C = 2 * Math.PI * r;
-      return `<div class="card" style="display:flex;flex-direction:column"><div class="card-title">Tagged reports</div>
+    // Tagged donut (Sadie, Dec 9, 2026): share of valid student reports that carried a utm tag, or, with the switch, share of schools
+    // whose first student report came through a tagged link. Both come from by_source; the untagged row is the remainder.
+    const tagPieHtml = (mode) => { const S = SRC.student || {}, bsP = S.by_source || [], k = mode === "schools" ? "first_schools" : "valid";
+      const all = bsP.reduce((a, x) => a + (x[k] || 0), 0), un = bsP.filter((x) => x.source === "untagged").reduce((a, x) => a + (x[k] || 0), 0);
+      const tagP = all ? 100 * (all - un) / all : 0, f = Math.max(0, Math.min(100, tagP)) / 100, r = 44, C = 2 * Math.PI * r;
+      return `<div class="card-title">Tagged ${mode === "schools" ? "schools" : "reports"}</div>
+        <div class="lvlsw" id="tagMode" role="group" aria-label="Count reports or schools" style="margin-top:8px;gap:6px"><button class="pill" data-mode="reports" aria-pressed="${mode !== "schools"}">Reports</button><button class="pill" data-mode="schools" aria-pressed="${mode === "schools"}">Schools</button></div>
         <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-top:6px">
-          <svg viewBox="0 0 120 120" role="img" style="width:min(100%,200px);height:auto" aria-label="${pct(tagP)} of valid student reports carried a utm tag"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="18"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--study)" stroke-width="18" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="var(--chalk)">${pct(tagP, 0)}</text></svg>
-          <div style="display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--slate);white-space:nowrap"><span><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(tagP)}</b></span><span><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - tagP)}</b></span></div></div>
-        </div>`; })();
+          <svg viewBox="0 0 120 120" role="img" style="width:min(100%,200px);height:auto" aria-label="${mode === "schools" ? `${pct(tagP)} of schools got their first student report through a tagged link` : `${pct(tagP)} of valid student reports carried a utm tag`}"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="18"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--study)" stroke-width="18" stroke-dasharray="${(C * f).toFixed(2)} ${(C * (1 - f)).toFixed(2)}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="var(--chalk)">${pct(tagP, 0)}</text></svg>
+          <div style="display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--slate);white-space:nowrap"><span><span class="dot" style="background:var(--study)"></span> tagged <b style="color:var(--ink)">${pct(tagP)}</b></span><span><span class="dot" style="background:var(--track)"></span> untagged <b style="color:var(--ink)">${pct(100 - tagP)}</b></span></div></div>`; };
+    const pieCard = `<div class="card" id="tagPie" style="display:flex;flex-direction:column">${tagPieHtml(window.__tagMode || "reports")}</div>`;
+    if (key === "student") window.__tagPieHtml = tagPieHtml;
     const srcCards = key === "student" ? `<div class="srcrow" style="grid-column:1/-1">${sourceCards(SRC.student, "student", false).replace('<div class="card" style="grid-column:1/-1">', '<div class="card">')}${pieCard}</div>` : "";
     let cs = 0;
     const cumS = (R.daily || []).map((x) => { cs += x.valid || 0; return { ...x, cs }; });
@@ -1201,6 +1205,7 @@
     $("#" + tilesId).innerHTML = tiles; $("#" + bodyId).innerHTML = body;
   }
   rolePage("student", "studentTiles", "studentBody", "student");
+  $("#studentBody").addEventListener("click", (e) => { const b = e.target.closest("#tagMode button[data-mode]"); if (!b || !window.__tagPieHtml) return; window.__tagMode = b.dataset.mode; $("#tagPie").innerHTML = window.__tagPieHtml(window.__tagMode); });
   rolePage("librarian", "libTiles", "libBody", "librarian");
   function renderEducators() {
     const R = (c.by_role || {}).educator || {}, EL = eduLevel === "elementary", SB = R.schools_by_level || {}, NB = R.new_by_level || {}, TW = R.this_week_by_level || {}, LW = R.last_week_by_level || {};
