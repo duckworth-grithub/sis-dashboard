@@ -360,6 +360,17 @@
   .lnkgrid > div { min-width: 0; }
   @media (max-width: 1180px) { .lnkgrid { grid-template-columns: minmax(0, 1fr); } }
   #linkPick { max-width: min(92vw, 420px); }
+  /* tracking-link tables: click a heading to sort, tick rows to compare (Sadie, Dec 15, 2026) */
+  th.lsort { cursor: pointer; user-select: none; }
+  th.lsort:hover, th.lsort[aria-sort="ascending"], th.lsort[aria-sort="descending"] { color: var(--ink); }
+  th.lsort .sarr { display: inline-block; width: 10px; margin-left: 3px; font-size: 9px; color: var(--study); }
+  th.lchk, td.lchk { width: 30px; padding-right: 0; }
+  td.lchk input { accent-color: var(--study); width: 15px; height: 15px; cursor: pointer; vertical-align: -2px; margin: 0; }
+  .lcmp { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .lcmp .pill { cursor: pointer; } .lcmp .pill[disabled] { opacity: .4; cursor: default; }
+  .lmet { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lmet .pill { cursor: pointer; padding: 6px 12px; font-size: 12px; }
+  .lmet .pill[aria-pressed="true"] { background: var(--chalk); color: #FFFFFF; }
   .tagpick { position: relative; display: inline-block; }
   .tagpanel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; background: var(--card); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.14); padding: 10px 12px; min-width: 300px; max-width: min(92vw, 460px); max-height: 340px; overflow: auto; font-size: 13px; }
   .tagpanel .tp-quick { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -465,7 +476,7 @@
   </div>
 
   <div class="page" id="page-link">
-    <h2 class="ph" id="linkTitle">Tracking links</h2><p class="pd">One tracking link at a time: the reports that arrived through a single source · medium · campaign tag. Counts only.</p>
+    <h2 class="ph" id="linkTitle">Tracking links</h2><p class="pd">The reports that arrived through each tracking link (source · medium · campaign). Open one link, or tick several to compare them. Counts only.</p>
     <div class="filters"><select id="linkPick" aria-label="Tracking link"></select><span class="pill" data-go="link" id="linkAll" style="cursor:pointer">All tracking links</span><span class="sec-note" id="linkNote"></span></div>
     <div id="linkBody"></div>
   </div>
@@ -874,7 +885,9 @@
   const LINKS = d.links || [], linkKey = (x) => [x.source, x.medium || "", x.campaign || ""].join("|"), linkBy = {};
   LINKS.forEach((x) => (linkBy[linkKey(x)] = x));
   const linkName = (x) => [x.source, x.medium, x.campaign].filter(Boolean).join(" · ");
-  const linkGo = (key) => "link?tag=" + encodeURIComponent(key);
+  // one link or several: #link?tag=a,b,c (a key holding a comma or a percent sign is escaped on its own first)
+  const linkGo = (keys) => "link?tag=" + encodeURIComponent([].concat(keys).map((k) => /[,%]/.test(k) ? encodeURIComponent(k) : k).join(","));
+  const linkKeys = (tag) => String(tag || "").split(",").map((k) => { try { return decodeURIComponent(k); } catch (e) { return k; } }).filter(Boolean);
   // spikes in the last 30 days, with what explains each one (replaces the outreach tables, Nov 4)
   const SPK = d.spikes || { events: [], window_days: 30 };
   const SPK_NOTE = "a state, a school, a utm tag or the whole country with 3× its usual reports in a day (8+; 40+ for all states)";
@@ -1076,14 +1089,14 @@
   const elemStates = [...d.states].map((s2) => ({ st: s2.st, state: s2.state, ...(s2.by_level.elementary || { eligible: 0, covered: 0 }) })).filter((x) => x.eligible > 0).map((x) => ({ ...x, remaining: x.eligible - x.covered, pct: +(100 * x.covered / x.eligible).toFixed(1) })).sort((a, b) => b.remaining - a.remaining).slice(0, 8);
   const srcBar = (n2, mx) => `<span class="barcell"><i style="width:${Math.max(2, Math.round(90 * n2 / mx))}px"></i>${fmt(n2)}</span>`;
   // multi-series line chart (same construction as weekLine): series = [{name, val(row), tip?}], lab(row) = x label
-  function linesChart(rows, series, lab, tipOf) {
+  function linesChart(rows, series, lab, tipOf, opt = {}) {
     if (!rows.length) return `<div class="sec-note" style="margin-top:12px">Nothing yet.</div>`;
     const mx = Math.max(1, ...rows.flatMap((r) => series.map((sr) => sr.val(r)))), L = 1.5, R = 11, TOP = 14;
     const X = (i) => rows.length > 1 ? L + (i * (100 - L - R)) / (rows.length - 1) : 50, Y = (n) => (100 - TOP) * n / mx;
     const seg = (ps) => ps.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)},${(100 - y).toFixed(2)}`).join(" ");
     const mid = Math.floor(rows.length / 2), last = rows[rows.length - 1];
     const paths = series.map((sr, si) => { const pts = rows.map((r, i) => [X(i), Y(sr.val(r))]); return { sr, si, pts }; });
-    const area = paths[0].pts.length ? `${seg(paths[0].pts)} L${paths[0].pts[paths[0].pts.length - 1][0].toFixed(2)},100 L${paths[0].pts[0][0].toFixed(2)},100 Z` : "";
+    const area = opt.noArea ? "" : paths[0].pts.length ? `${seg(paths[0].pts)} L${paths[0].pts[paths[0].pts.length - 1][0].toFixed(2)},100 L${paths[0].pts[0][0].toFixed(2)},100 Z` : "";
     const dense = rows.length > 20;   // daily series: dots would touch, so only the last one shows; the rest appear on hover (Sadie, Dec 8, 2026)
     return `<div class="wl${dense ? " dense" : ""}">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${area}" class="area"/>${paths.map(({ si, pts }) => `<path d="${seg(pts)}" class="line s${si}"/>`).join("")}</svg>
@@ -1136,29 +1149,59 @@
     for (let k = tr.nextElementSibling; k && k.classList.contains("lnk"); k = k.nextElementSibling) k.hidden = !on;
   });
   document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("tr.srcx")) { e.preventDefault(); e.target.click(); } });
-  // one tracking link on its own page: totals, reports by day, surveys, states, and the other links from the same source for comparison
-  function renderLink(key) {
-    const L = linkBy[key], bySrc = {};
+  // tracking links page: every link in one sortable table, one link on its own, or several ticked links side by side
+  let lnkSort = { col: "valid", dir: -1 }, lnkSel = new Set(), lnkSelFor = null, lnkCur = "", lnkMetric = "valid";
+  const LCOLS = [["name", "Tracking link", ""], ["starts", "Starts", "num"], ["valid", "Valid", "num"], ["finish", "Finish rate", "num tagcol"], ["schools", "Schools", "num"], ["new_schools", "New schools", "num"], ["states", "States", "num tagcol"], ["first_seen", "First seen", "num tagcol"], ["last_seen", "Last seen", "num tagcol"]];
+  const lnkVal = (x, c) => c === "name" ? linkName(x).toLowerCase() : c === "finish" ? (x.starts ? x.valid / x.starts : -1) : c === "states" ? (x.states || []).length : c === "first_seen" || c === "last_seen" ? (x[c] || "") : (x[c] || 0);
+  const lnkSorted = (rows) => rows.slice().sort((p, q) => { const A = lnkVal(p, lnkSort.col), B = lnkVal(q, lnkSort.col); return (A < B ? -1 : A > B ? 1 : 0) * lnkSort.dir || q.valid - p.valid || linkName(p).localeCompare(linkName(q)); });
+  const lnkCmpSync = () => document.querySelectorAll("#linkBody [data-lcmp]").forEach((b) => { const n = lnkSel.size; b.disabled = n < 2; b.textContent = n >= 2 ? `Compare ${n} links` : "Compare selected"; const c = b.parentNode.querySelector("[data-lclear]"); if (c) c.hidden = !n; });
+  function renderLink(tag) {
+    lnkCur = tag || "";
+    const known = [...new Set(linkKeys(tag))].filter((k) => linkBy[k]), mode = known.length >= 2 ? "compare" : known.length === 1 ? "one" : "all";
+    const key = mode === "one" ? known[0] : "", L = linkBy[key], bySrc = {};
+    if (lnkSelFor !== lnkCur) { lnkSel = new Set(mode === "all" ? [] : known); lnkSelFor = lnkCur; }   // ticks survive a re-sort, and reset when the view changes
     LINKS.forEach((x) => (bySrc[x.source] = bySrc[x.source] || []).push(x));
     const srcTot = (k) => bySrc[k].reduce((a, x) => a + x.valid, 0);
     $("#linkPick").innerHTML = `<option value="">Pick a tracking link</option>` + Object.keys(bySrc).sort((a, b) => srcTot(b) - srcTot(a) || a.localeCompare(b)).map((k) => `<optgroup label="${esc(k)}">${bySrc[k].map((x) => `<option value="${esc(linkKey(x))}"${linkKey(x) === key ? " selected" : ""}>${esc(linkName(x))} (${fmt(x.valid)})</option>`).join("")}</optgroup>`).join("");
-    $("#linkAll").hidden = !L;
+    $("#linkAll").hidden = mode === "all";
     const fin = (x) => x.starts ? pct(100 * x.valid / x.starts, 0) : "—";
     const NEW_NOTE = "New schools: for educators and librarians, schools this link added to coverage; for students, schools whose first student report came through this link.";
-    const linkTable = (rows, cur) => `<div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Tracking link</th><th class="num">Starts</th><th class="num">Valid</th><th class="num tagcol">Finish rate</th><th class="num">Schools</th><th class="num">New schools</th><th class="num tagcol">First seen</th><th class="num tagcol">Last seen</th></tr></thead>
-      <tbody>${rows.map((x) => `<tr><td>${linkKey(x) === cur ? `<b>${esc(linkName(x))}</b> <small style="color:var(--muted)">this link</small>` : `<span class="lnk-a" data-go="${esc(linkGo(linkKey(x)))}">${esc(linkName(x))}</span>`}</td><td class="num">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num tagcol">${fin(x)}</td><td class="num">${fmt(x.schools)}</td><td class="num">${fmt(x.new_schools)}</td><td class="num tagcol">${x.first_seen ? mdy(x.first_seen) : "—"}</td><td class="num tagcol">${x.last_seen ? mdy(x.last_seen) : "—"}</td></tr>`).join("")}</tbody></table></div>`;
-    if (!L) {
+    const linkTable = (rows, cur) => `<div class="lcmp"><button class="pill primary" type="button" data-lcmp disabled>Compare selected</button><span class="lnk-a" data-lclear style="font-weight:400" hidden>Clear ticks</span><span class="sec-note">Tick two or more links to compare them. Click a column heading to sort.</span></div>
+      <div class="tablewrap"><table style="margin-top:10px"><thead><tr><th class="lchk"></th>${LCOLS.map(([c, l, cls]) => { const on = lnkSort.col === c; return `<th class="${cls} lsort" data-lsort="${c}" tabindex="0" aria-sort="${on ? (lnkSort.dir > 0 ? "ascending" : "descending") : "none"}" title="Sort by ${l.toLowerCase()}">${l}<span class="sarr">${on ? (lnkSort.dir > 0 ? "▲" : "▼") : ""}</span></th>`; }).join("")}</tr></thead>
+      <tbody>${lnkSorted(rows).map((x) => { const k = linkKey(x); return `<tr><td class="lchk"><input type="checkbox" data-lkey="${esc(k)}"${lnkSel.has(k) ? " checked" : ""} aria-label="Tick ${esc(linkName(x))} to compare"></td><td>${k === cur ? `<b>${esc(linkName(x))}</b> <small style="color:var(--muted)">this link</small>` : `<span class="lnk-a" data-go="${esc(linkGo(k))}">${esc(linkName(x))}</span>`}</td><td class="num">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num tagcol">${fin(x)}</td><td class="num">${fmt(x.schools)}</td><td class="num">${fmt(x.new_schools)}</td><td class="num tagcol">${fmt((x.states || []).length)}</td><td class="num tagcol">${x.first_seen ? mdy(x.first_seen) : "—"}</td><td class="num tagcol">${x.last_seen ? mdy(x.last_seen) : "—"}</td></tr>`; }).join("")}</tbody></table></div>`;
+    const today = (d.as_of || "").slice(0, 10);
+    const dayList = (from, to) => { const out = []; if (from) for (let t = new Date(from + "T12:00:00Z"); t.toISOString().slice(0, 10) <= to && out.length < 400; t.setUTCDate(t.getUTCDate() + 1)) out.push(t.toISOString().slice(0, 10)); return out; };
+    if (mode === "all") {
       $("#linkTitle").textContent = "Tracking links";
-      $("#linkNote").textContent = key ? "No reports have arrived through that link this cycle." : `${fmt(LINKS.length)} links with at least one start this cycle`;
-      $("#linkBody").innerHTML = P ? `<div class="card"><div class="sub12">${PEND}.</div></div>` : `<div class="card"><div class="card-title">All tracking links</div>${LINKS.length ? linkTable(LINKS, "") : `<div class="sec-note" style="margin-top:8px">No tagged responses yet.</div>`}<div class="sub12" style="margin-top:10px">Ranked by valid reports this cycle, all three surveys. ${NEW_NOTE}</div></div>`;
+      $("#linkNote").textContent = tag ? "No reports have arrived through that link this cycle." : `${fmt(LINKS.length)} links with at least one start this cycle`;
+      $("#linkBody").innerHTML = P ? `<div class="card"><div class="sub12">${PEND}.</div></div>` : `<div class="card"><div class="card-title">All tracking links</div>${LINKS.length ? linkTable(LINKS, "") : `<div class="sec-note" style="margin-top:8px">No tagged responses yet.</div>`}<div class="sub12" style="margin-top:10px">This cycle, all three surveys. Finish rate = valid reports out of starts. ${NEW_NOTE}</div></div>`;
+      lnkCmpSync();
+      return;
+    }
+    $("#linkNote").textContent = "";
+    if (mode === "compare") {
+      // several links side by side: one line each (up to five, the largest by valid reports), then the same table with only these rows
+      const Ls = known.map((k) => linkBy[k]).sort((p, q) => q.valid - p.valid), drawn = Ls.slice(0, 5);
+      const sameSrc = Ls.every((x) => x.source === Ls[0].source && x.medium === Ls[0].medium), short = (x) => sameSrc ? (x.campaign || x.medium || x.source) : linkName(x);
+      const MET = { valid: ["Valid reports", (r) => r[2] + r[3] + r[4]], starts: ["Starts", (r) => r[1]], new_schools: ["New schools", (r) => r[5]] }, mv = MET[lnkMetric] || MET.valid;
+      const first = Ls.map((x) => x.first_seen).filter(Boolean).sort()[0], end = [today, ...Ls.map((x) => x.last_seen || "")].sort().pop();
+      const maps = drawn.map((x) => { const m = {}; (x.daily || []).forEach((r) => (m[r[0]] = mv[1](r))); return m; }), acc = drawn.map(() => 0);
+      const cum = dayList(first, end).map((date) => ({ date, dv: maps.map((m) => m[date] || 0), c: maps.map((m, i) => (acc[i] += m[date] || 0)) }));
+      $("#linkTitle").textContent = `Comparing ${Ls.length} tracking links`;
+      $("#linkBody").innerHTML = `<div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="card-title">${mv[0]} since the first click</div>
+          <div class="lmet" role="group" aria-label="What to chart">${Object.entries(MET).map(([k, v]) => `<button class="pill" type="button" data-lmetric="${k}" aria-pressed="${k === lnkMetric || (!MET[lnkMetric] && k === "valid")}">${v[0]}</button>`).join("")}</div></div>
+          ${linesChart(cum, drawn.map((x, i) => ({ name: short(x), val: (r) => r.c[i] })), (r) => mdy(r.date), (r) => drawn.map((x, i) => `${esc(short(x))}: ${fmt(r.c[i])} so far${r.dv[i] ? ` (+${fmt(r.dv[i])} that day)` : ""}`).join("<br>"), { noArea: true })}
+          <div class="sub12" style="margin-top:10px">Running totals by day.${Ls.length > drawn.length ? ` The five largest links are drawn; all ${Ls.length} are in the table.` : ""}</div></div>
+        <div class="card" style="margin-top:16px"><div class="card-title">Side by side</div>${linkTable(Ls, "")}
+          <div class="sub12" style="margin-top:10px">Untick a link, or go back to all tracking links to tick others, then compare again. Finish rate = valid reports out of starts. ${NEW_NOTE}</div></div>
+        <div class="sub12" style="margin-top:12px">Link to this view: <code>#${esc(linkGo(Ls.map(linkKey)))}</code>. The dashboard counts what arrived through a link, not how many people it was sent to.</div>`;
+      lnkCmpSync();
       return;
     }
     $("#linkTitle").textContent = linkName(L);
-    $("#linkNote").textContent = "";
-    const today = (d.as_of || "").slice(0, 10), end = L.last_seen && L.last_seen > today ? L.last_seen : today, byDay = {};
+    const end = L.last_seen && L.last_seen > today ? L.last_seen : today, byDay = {};
     (L.daily || []).forEach((r) => (byDay[r[0]] = r));
-    const days = [];
-    if (L.first_seen) for (let t = new Date(L.first_seen + "T12:00:00Z"); t.toISOString().slice(0, 10) <= end && days.length < 400; t.setUTCDate(t.getUTCDate() + 1)) { const k = t.toISOString().slice(0, 10), r = byDay[k] || [k, 0, 0, 0, 0, 0]; days.push({ date: k, starts: r[1], valid: r[2] + r[3] + r[4], nw: r[5] }); }
+    const days = dayList(L.first_seen, end).map((k) => { const r = byDay[k] || [k, 0, 0, 0, 0, 0]; return { date: k, starts: r[1], valid: r[2] + r[3] + r[4], nw: r[5] }; });
     let cv = 0, cs = 0, cn = 0; const cum = days.map((x) => ({ ...x, cv: (cv += x.valid), cs: (cs += x.starts), cn: (cn += x.nw) }));
     const SV = [["student", "Students"], ["educator", "Educators"], ["librarian", "Librarians"]].filter(([k]) => (L.surveys || {})[k]);
     const stat = (n, l) => `<div><div class="stat40">${n}</div><div class="sub12" style="margin-top:6px">${l}</div></div>`;
@@ -1175,10 +1218,20 @@
       <div class="card" style="margin-top:16px"><div class="card-title">By survey</div>
         <div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Survey</th><th class="num">Starts</th><th class="num">Valid</th><th class="num">Finish rate</th><th class="num">Schools</th><th class="num">New schools</th><th class="num tagcol">New MS/HS</th><th class="num tagcol">New elementary</th></tr></thead>
         <tbody>${SV.map(([k, l]) => { const x = L.surveys[k]; return `<tr><td>${l}</td><td class="num">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num">${fin(x)}</td><td class="num">${fmt(x.schools)}</td><td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num tagcol">${fmt(x.new_mshs)}</td><td class="num tagcol">${fmt(x.new_elementary)}</td></tr>`; }).join("")}</tbody></table></div></div>
-      ${sibs.length ? `<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Next to the other links from ${esc(L.source)}</div><div class="sec-note">same columns, to compare versions of a send</div></div>${linkTable(bySrc[L.source], key)}</div>` : ""}
+      ${sibs.length ? `<div class="card" style="margin-top:16px"><div class="card-title">Next to the other links from ${esc(L.source)}</div>${linkTable(bySrc[L.source], key)}</div>` : ""}
       <div class="sub12" style="margin-top:12px">Link to this view: <code>#${esc(linkGo(key))}</code>. The dashboard counts what arrived through a link, not how many people it was sent to.</div>`;
+    lnkCmpSync();
   }
   $("#linkPick").addEventListener("change", (e) => go(e.target.value ? linkGo(e.target.value) : "link"));
+  $("#linkBody").addEventListener("change", (e) => { const k = e.target.dataset && e.target.dataset.lkey; if (k == null) return; if (e.target.checked) lnkSel.add(k); else lnkSel.delete(k); lnkCmpSync(); });
+  $("#linkBody").addEventListener("click", (e) => {
+    const th = e.target.closest("th[data-lsort]"), m = e.target.closest("[data-lmetric]");
+    if (th) { const c = th.dataset.lsort; lnkSort = lnkSort.col === c ? { col: c, dir: -lnkSort.dir } : { col: c, dir: c === "name" ? 1 : -1 }; renderLink(lnkCur); }
+    else if (m) { lnkMetric = m.dataset.lmetric; renderLink(lnkCur); }
+    else if (e.target.closest("[data-lclear]")) { lnkSel.clear(); document.querySelectorAll("#linkBody input[data-lkey]").forEach((i) => (i.checked = false)); lnkCmpSync(); }
+    else if (e.target.closest("[data-lcmp]") && lnkSel.size >= 2) go(linkGo(LINKS.map(linkKey).filter((k) => lnkSel.has(k))));
+  });
+  $("#linkBody").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("th[data-lsort]")) { e.preventDefault(); e.target.click(); } });
   // Students band (Sadie, Dec 8, 2026): the Overview band, verbatim in structure, with the student lane's own numbers. Same MS/HS dropdown
   // (shared mshsDef), Stan with a student line, 2+ / 1 / none legend, and "+N this week" = schools whose first student report came this week.
   function renderStudentBand() {
