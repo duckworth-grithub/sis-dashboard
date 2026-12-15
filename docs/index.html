@@ -339,6 +339,27 @@
   .spk-row.utm + .spk-row { border-top: 0; }
   .spk-row.utm .spk-kind, .spk-row.utm .spk-what b { color: var(--study); }
   .spk-tag { display: inline-block; background: var(--ground); border-radius: 8px; padding: 2px 8px; font-size: 12px; margin: 2px 4px 2px 0; }
+  /* tracking links (Sadie, Dec 15, 2026): a source row opens into its links; a link opens its own page; a national spike lists its links */
+  .srct tr.srcx { cursor: pointer; }
+  .srct td:first-child::before { content: ""; display: inline-block; width: 16px; }
+  .srct tr.srcx td:first-child::before { content: "\25B8"; color: var(--slate); font-size: 11px; }
+  .srct tr.srcx.open td:first-child::before { content: "\25BE"; }
+  .srct tr.lnk td:not(.wkcol) { background: #FAFAF8; }
+  .srct tr.lnk td:first-child::before { content: none; }
+  .srct tr.lnk td:first-child { padding-left: 34px; white-space: normal; overflow-wrap: anywhere; }   /* long campaign names wrap instead of being cut off */
+  @media (min-width: 761px) { table.eq.srct th:first-child, table.eq.srct td:first-child { width: 30%; } }
+  .lnk-a { cursor: pointer; color: var(--study); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(0,0,0,.2); text-underline-offset: 3px; }
+  .lnk-a small { color: var(--muted); font-weight: 400; }
+  .spk-tag[data-go], .spk-what b[data-go] { cursor: pointer; }
+  .spk-tag[data-go]:hover, .spk-what b[data-go]:hover { text-decoration: underline; }
+  .spk-row.sub { grid-template-columns: 120px 1.1fr 2.6fr; border-top: 0; padding: 2px 0 6px; font-size: 13px; }
+  .spk-row.sub .spk-what { padding-left: 12px; border-left: 2px solid var(--rule-in); }
+  .spk-row.sub .spk-n small { display: inline; margin-left: 6px; }
+  @media (max-width: 900px) { .spk-row.sub { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-left: 12px; } .spk-row.sub .spk-when { display: none; } }
+  .lnkgrid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 16px; }
+  .lnkgrid > div { min-width: 0; }
+  @media (max-width: 1180px) { .lnkgrid { grid-template-columns: minmax(0, 1fr); } }
+  #linkPick { max-width: min(92vw, 420px); }
   .tagpick { position: relative; display: inline-block; }
   .tagpanel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; background: var(--card); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.14); padding: 10px 12px; min-width: 300px; max-width: min(92vw, 460px); max-height: 340px; overflow: auto; font-size: 13px; }
   .tagpanel .tp-quick { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -443,6 +464,12 @@
     <div class="grid3 roster4" id="rosterCols"></div>
   </div>
 
+  <div class="page" id="page-link">
+    <h2 class="ph" id="linkTitle">Tracking links</h2><p class="pd">One tracking link at a time: the reports that arrived through a single source · medium · campaign tag. Counts only.</p>
+    <div class="filters"><select id="linkPick" aria-label="Tracking link"></select><span class="pill" data-go="link" id="linkAll" style="cursor:pointer">All tracking links</span><span class="sec-note" id="linkNote"></span></div>
+    <div id="linkBody"></div>
+  </div>
+
   <div class="page" id="page-educator">
     <h2 class="ph">Educators</h2><p class="pd">Teachers and school staff report on their own school. MS/HS reports feed the headline KPI. The elementary survey is new this year, so elementary coverage restarts at zero; schools that reported in earlier waves are listed as "reported before" and count once they take the new survey.</p>
     <div class="lvlsw" id="eduLevel" role="group" aria-label="School level"><button class="pill" data-level="all" aria-pressed="true">All educators</button><button class="pill" data-level="elementary" aria-pressed="false">Elementary</button></div>
@@ -518,7 +545,7 @@
 
   // ---- header
   const TABS = [["overview", "Overview"], ["gaps", "Gaps"], ["bystate", "By state"], ["educator", "Educators"], ["student", "Students"], ["librarian", "Librarians"], ["plan", "Emails"]];
-  const PAGES = TABS.concat([["quality", "Data quality"]]);   // Data quality left the menu (Sadie, Dec 8, 2026); it still opens from the links that point at it
+  const PAGES = TABS.concat([["quality", "Data quality"], ["link", "Tracking link"]]);   // Data quality left the menu (Sadie, Dec 8, 2026); it still opens from the links that point at it
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   $("#secMenu").innerHTML = TABS.map(([k, l]) => `<button role="menuitem" data-tab="${k}" aria-selected="${k === "overview"}">${l}</button>`).join("");
   const secMenu = $("#secMenu"), secPick = $("#secPick");
@@ -533,6 +560,7 @@
     if (tab === "gaps" && params.state) { $("#stateSearch").value = params.state; renderStates(); }
     if (tab === "bystate" && params.state) { $("#rosterState").value = params.state; if (typeof rvFromHash === "function") rvFromHash(params); loadRoster(params.state); }
     if (tab === "educator" && typeof renderEducators === "function") { const lv = params.level === "elementary" ? "elementary" : "all"; if (lv !== eduLevel) { eduLevel = lv; renderEducators(); } }
+    if (tab === "link" && typeof renderLink === "function") renderLink(params.tag || "");
     window.scrollTo({ top: 0 });
   }
   function go(target) {
@@ -842,6 +870,11 @@
     return rows.length ? `<div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Sent</th><th>What</th><th>State</th>${audienceCol ? "<th>Audience</th>" : ""}<th class="num">7 days after</th><th class="num">7 days before</th><th class="num tagcol">Tagged</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${mdy(o.date)}</td><td>${esc(o.label)}</td><td>${esc(o.state || "national")}</td>${audienceCol ? `<td>${esc(o.audience)}</td>` : ""}<td class="num">${o.after_7d == null ? "—" : o.days_elapsed < 6 ? `${fmt(o.after_7d)} <small style="color:var(--muted)">(${o.days_elapsed + 1}d so far)</small>` : fmt(o.after_7d)}</td><td class="num">${o.before_7d == null ? "—" : fmt(o.before_7d)}</td><td class="num tagcol">${o.tagged_reports == null ? "<span style=\"color:var(--muted)\">no tag</span>" : fmt(o.tagged_reports)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No dated sends in the tracker${audienceCol ? "" : " for this audience"} yet.</div>`;
   }
   const SRC = d.sources || {}, srcName = (x) => x === "untagged" ? '<span style="color:var(--muted)">untagged</span>' : esc(x);
+  // tracking links (Sadie, Dec 15, 2026): one row of d.links per source · medium · campaign; a link opens at #link?tag=source|medium|campaign
+  const LINKS = d.links || [], linkKey = (x) => [x.source, x.medium || "", x.campaign || ""].join("|"), linkBy = {};
+  LINKS.forEach((x) => (linkBy[linkKey(x)] = x));
+  const linkName = (x) => [x.source, x.medium, x.campaign].filter(Boolean).join(" · ");
+  const linkGo = (key) => "link?tag=" + encodeURIComponent(key);
   // spikes in the last 30 days, with what explains each one (replaces the outreach tables, Nov 4)
   const SPK = d.spikes || { events: [], window_days: 30 };
   const SPK_NOTE = "a state, a school, a utm tag or the whole country with 3× its usual reports in a day (8+; 40+ for all states)";
@@ -852,11 +885,17 @@
     const who = (e) => { const b = e.by_survey || {}, tot = e.n || 1, top = Object.entries(b).sort((x, y) => y[1] - x[1])[0]; if (!top) return ""; const nm = { student: "students", educator: "educators", librarian: "librarians" }[top[0]]; return top[1] >= 0.8 * tot ? `mostly ${nm}` : Object.entries(b).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${fmt(v)} ${k === "student" ? "stu" : k === "educator" ? "edu" : "lib"}`).join(" · "); };
     const where = (e) => (e.states || []).length ? `<div class="sub12">${e.states.map((x) => `${esc(x.state)} ${fmt(x.n)}`).join(" · ")}</div>` : "";
     const hit = (e) => e.hit ? `${esc(e.hit.label)} <small style="color:var(--muted)">${mdy(e.hit.date)}${e.hit.state ? " · " + esc(e.hit.state) : " · national"}${e.more_hits ? ` · +${e.more_hits} more on the tracker` : ""}</small>` : "";
-    const tagChips = (e) => (e.tags || []).map((t) => `<span class="spk-tag">${esc(t.name)} <small>${fmt(t.n)}</small></span>`).join(" ");
+    const tagChips = (e) => (e.tags || []).map((t) => `<span class="spk-tag"${t.key ? ` data-go="${esc(linkGo(t.key))}" title="Open this tracking link"` : ""}>${esc(t.name)} <small>${fmt(t.n)}</small></span>`).join(" ");
+    // a national spike is broken out by tracking link, one line each, so several sends on one morning are not lumped together
+    const subLinks = (e) => (e.links || []).filter((l) => !survey || ((l.by_survey || {})[survey] || 0) >= Math.max(3, 0.25 * l.n));
+    const subRows = (e) => { const ls = subLinks(e); if (!ls.length) return "";
+      const row = (name, n, nw) => `<div class="spk-row sub"><div class="spk-when"></div><div class="spk-what">${name}</div><div class="spk-n"><b>${fmt(n)}</b> reports${nw != null && survey !== "student" ? ` · <b>${fmt(nw)}</b> new MS/HS` : ""} <small style="color:var(--muted)">${pct(100 * n / (e.n || 1), 0)} of this spike</small></div></div>`;
+      return ls.map((l) => row(`<span class="lnk-a" data-go="${esc(linkGo(l.key))}" title="Open this tracking link">${esc(l.name)}</span>`, l.n, l.new_mshs)).join("") + (e.untagged ? row(`<span style="color:var(--muted)">untagged</span>`, e.untagged, null) : ""); };
     const isAd = (e) => e.kind === "utm" && /paid_social|paid|cpc/.test(e.name || "");   // green only for ads (Sadie, Dec 8, 2026); chatgpt.com, jea etc. are tags, not ads
     const why = (e) => {
       if (e.kind === "school") return e.explained === "utm" ? `<span class="spk-badge ok">UTM</span> ${tagChips(e)}` : `<span class="spk-badge ok">One school</span> <span class="sub12">answering together · no state-wide spike</span>`;
       if (e.kind === "utm") return `${isAd(e) ? `<span class="spk-badge ok">Ad</span>` : `<span class="spk-badge tag">Tag</span>`} this tag${e.hit ? ` · on the tracker as ${hit(e)}` : ""}`;
+      if (e.explained === "utm" && subLinks(e).length) return `<span class="spk-badge ok">UTM</span> ${subLinks(e).length} tracking link${subLinks(e).length === 1 ? "" : "s"}, each listed below`;
       if (e.explained === "utm") return `<span class="spk-badge ok">UTM</span> ${tagChips(e)}`;
       if (e.explained === "school") return `<span class="spk-badge ok">One school</span> ${esc((e.school || {}).name || "")} <small style="color:var(--muted)">${fmt((e.school || {}).n || 0)} of ${fmt(e.n)} reports</small>`;
       if (e.explained === "district") return `<span class="spk-badge ok">One district</span> ${esc((e.district || {}).name || "")} <small style="color:var(--muted)">${fmt((e.district || {}).n || 0)} of ${fmt(e.n)} reports</small>`;
@@ -868,9 +907,9 @@
     const kindTag = (e) => `<span class="spk-kind">${e.kind === "utm" ? "utm tag" : e.kind === "all" ? "national" : e.kind === "school" ? "school" : "state"}</span>`;
     return `<div class="spk-list">${rows.map((e) => `<div class="spk-row ${isAd(e) ? "utm" : ""}">
         <div class="spk-when">${mdy(e.start)}${e.end !== e.start ? "–" + mdy(e.end) : ""}</div>
-        <div class="spk-what">${kindTag(e)}<b${e.kind === "state" && e.st ? ` data-go="bystate?state=${e.st}" style="cursor:pointer"` : ""}>${esc(e.name)}</b>${e.place ? `<div class="sub12">${esc(e.place)}</div>` : where(e)}</div>
+        <div class="spk-what">${kindTag(e)}<b${e.kind === "state" && e.st ? ` data-go="bystate?state=${e.st}" style="cursor:pointer"` : e.kind === "utm" && e.key ? ` data-go="${esc(linkGo(e.key))}" title="Open this tracking link"` : ""}>${esc(e.name)}</b>${e.place ? `<div class="sub12">${esc(e.place)}</div>` : where(e)}</div>
         <div class="spk-n"><b>${fmt(e.n)}</b> reports${e.new_mshs != null && survey !== "student" ? ` · <b>${fmt(e.new_mshs)}</b> new MS/HS` : ""} <small style="color:var(--muted)">${e.ratio}× usual · ${who(e)}</small></div>
-        <div class="spk-why">${why(e)}</div></div>`).join("")}</div>`;
+        <div class="spk-why">${why(e)}</div></div>${subRows(e)}`).join("")}</div>`;
   };
   const spikesCard = (title, survey) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">${title}</div><div class="sec-note">${SPK_NOTE}</div></div>${spikesList(SPK.events || [], survey)}
     <div class="sub12" style="margin-top:10px">${survey === "student" ? "Explained by the utm tag, one school or district answering together, a tracker send, or unknown." : "Explained by: the utm tags on the spike's reports, else one school or one district answering together, else a send on the outreach tracker in the week before (to that state for a state spike; national sends explain only national spikes), else a state's standing commitment on the tracker (digest, periodic follow-ups, no date), else unknown (worth reverse-engineering)."}</div></div>`;
@@ -1068,20 +1107,78 @@
   const sourceCards = (S, noun, levelCols) => {
     if (!S) return "";
     const bs = S.by_source || [], mx = Math.max(1, ...bs.map((x) => x.valid));
+    // a source row opens into one row per tracking link, same columns; the link's name opens its own page (Sadie, Dec 15, 2026)
+    const kidsOf = (x) => x.source === "untagged" ? [] : (S.campaigns || []).filter((k) => k.source === x.source);
+    const srcTr = (x, n) => n ? `<tr class="srcx" data-src="${esc(x.source)}" tabindex="0" aria-expanded="false" title="Show the tracking links from this source">` : "<tr>";
+    const kidTd = (k) => `<td><span class="lnk-a" data-go="${esc(linkGo(linkKey(k)))}" title="${esc(linkName(k))}: open this tracking link">${esc(k.campaign || k.medium || "no campaign tag")}${k.campaign && k.medium ? ` <small>${esc(k.medium)}</small>` : ""}</span></td>`;
+    const linkHint = `Click a source to list its tracking links, then a link to open it. <span class="lnk-a" data-go="link" style="font-weight:400">All tracking links</span>`;
     // Students (Sadie, Dec 8, 2026): columns named for what they count and ordered for the schools goal; rows sorted by schools reached
     if (noun === "student") {
       // sources with no valid report are left out (Sadie, Dec 9, 2026)
       const rows = bs.filter((x) => (x.valid || 0) > 0).sort((a, b) => (b.schools || 0) - (a.schools || 0) || (b.valid || 0) - (a.valid || 0));
       const fin = (x) => x.starts ? pct(100 * (x.valid || 0) / x.starts, 0) : "—", n0 = (v) => v == null ? "—" : fmt(v);
-      return `<div class="card" style="grid-column:1/-1"><div class="card-title">Where student reports come from</div>
-        ${rows.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num">Reports</th><th class="num wkcol phone-hide">Reports<br>this week</th><th class="num">Schools</th><th class="num">New schools</th><th class="num wkcol phone-hide">New schools<br>this week</th><th class="num phone-hide">Finish rate</th></tr></thead>
-        <tbody>${rows.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol phone-hide">${fmt(x.this_week)}</td><td class="num"><b>${fmt(x.schools)}</b></td><td class="num">${n0(x.first_schools)}</td><td class="num wkcol phone-hide">${n0(x.first_schools_this_week)}</td><td class="num phone-hide">${fin(x)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No student responses yet.</div>`}</div>`;
+      const sKids = (x) => kidsOf(x).filter((k) => (k.valid || 0) > 0).sort((a, b) => (b.schools || 0) - (a.schools || 0) || (b.valid || 0) - (a.valid || 0));
+      const sCells = (x) => `<td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol phone-hide">${fmt(x.this_week)}</td><td class="num"><b>${fmt(x.schools)}</b></td><td class="num">${n0(x.first_schools)}</td><td class="num wkcol phone-hide">${n0(x.first_schools_this_week)}</td><td class="num phone-hide">${fin(x)}</td>`;
+      return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where student reports come from</div><div class="sec-note">${linkHint}</div></div>
+        ${rows.length ? `<div class="tablewrap"><table class="eq srct" style="margin-top:10px"><thead><tr><th>Source</th><th class="num">Reports</th><th class="num wkcol phone-hide">Reports<br>this week</th><th class="num">Schools</th><th class="num">New schools</th><th class="num wkcol phone-hide">New schools<br>this week</th><th class="num phone-hide">Finish rate</th></tr></thead>
+        <tbody>${rows.map((x) => { const kids = sKids(x); return `${srcTr(x, kids.length)}<td>${srcName(x.source)}</td>${sCells(x)}</tr>` + kids.map((k) => `<tr class="lnk" hidden>${kidTd(k)}${sCells(k)}</tr>`).join(""); }).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No student responses yet.</div>`}</div>`;
     }
     return `<div class="card" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Where ${noun} reports come from</div>${noun === "student" ? "" : `<div class="sec-note">${pct(S.tagged_share)} of ${noun} starts carried a utm tag</div>`}</div>
-        ${bs.length ? `<div class="tablewrap"><table class="eq" style="margin-top:10px"><thead><tr><th>Source</th><th class="num tagcol">Starts</th><th class="num">Valid</th><th class="num wkcol">This wk</th>${levelCols ? `<th class="num tagcol">MS/HS</th><th class="num tagcol">Elem</th>` : ""}${noun === "student" ? `<th class="num">Schools</th>` : `<th class="num">New schools</th><th class="num wkcol">This wk</th>`}</tr></thead>
-        <tbody>${bs.map((x) => `<tr><td>${srcName(x.source)}</td><td class="num tagcol">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num wkcol">${fmt(x.this_week)}</td>${levelCols ? `<td class="num tagcol">${fmt((x.valid_by_level || {}).mshs || 0)}</td><td class="num tagcol">${fmt((x.valid_by_level || {}).elementary || 0)}</td>` : ""}${noun === "student" ? `<td class="num"><b>${fmt(x.schools)}</b></td>` : `<td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num wkcol">${x.new_this_week == null ? "—" : fmt(x.new_this_week)}</td>`}</tr>`).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No ${noun} responses yet.</div>`}
-        ${noun === "student" ? "" : `<div class="sub12" style="margin-top:8px">A personalized partner link shows up here as its own row from its first click. "Untagged" arrived without a tag.</div>`}</div>`;
+        ${bs.length ? `<div class="tablewrap"><table class="eq srct" style="margin-top:10px"><thead><tr><th>Source</th><th class="num tagcol">Starts</th><th class="num">Valid</th><th class="num wkcol">This wk</th>${levelCols ? `<th class="num tagcol">MS/HS</th><th class="num tagcol">Elem</th>` : ""}${noun === "student" ? `<th class="num">Schools</th>` : `<th class="num">New schools</th><th class="num wkcol">This wk</th>`}</tr></thead>
+        <tbody>${bs.map((x) => { const kids = kidsOf(x), cells = (y) => `<td class="num tagcol">${fmt(y.starts)}</td><td class="num"><b>${fmt(y.valid)}</b></td><td class="num wkcol">${fmt(y.this_week)}</td>${levelCols ? `<td class="num tagcol">${fmt((y.valid_by_level || {}).mshs || 0)}</td><td class="num tagcol">${fmt((y.valid_by_level || {}).elementary || 0)}</td>` : ""}${noun === "student" ? `<td class="num"><b>${fmt(y.schools)}</b></td>` : `<td class="num"><b>${fmt(y.new_schools)}</b></td><td class="num wkcol">${y.new_this_week == null ? "—" : fmt(y.new_this_week)}</td>`}`;
+          return `${srcTr(x, kids.length)}<td>${srcName(x.source)}</td>${cells(x)}</tr>` + kids.map((k) => `<tr class="lnk" hidden>${kidTd(k)}${cells(k)}</tr>`).join(""); }).join("")}</tbody></table></div>` : `<div class="sec-note" style="margin-top:8px">No ${noun} responses yet.</div>`}
+        ${noun === "student" ? "" : `<div class="sub12" style="margin-top:8px">A personalized partner link shows up here as its own row from its first click. "Untagged" arrived without a tag. ${linkHint}.</div>`}</div>`;
   };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-go]")) return;
+    const tr = e.target.closest("tr.srcx"); if (!tr) return;
+    const on = tr.classList.toggle("open"); tr.setAttribute("aria-expanded", String(on));
+    for (let k = tr.nextElementSibling; k && k.classList.contains("lnk"); k = k.nextElementSibling) k.hidden = !on;
+  });
+  document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("tr.srcx")) { e.preventDefault(); e.target.click(); } });
+  // one tracking link on its own page: totals, reports by day, surveys, states, and the other links from the same source for comparison
+  function renderLink(key) {
+    const L = linkBy[key], bySrc = {};
+    LINKS.forEach((x) => (bySrc[x.source] = bySrc[x.source] || []).push(x));
+    const srcTot = (k) => bySrc[k].reduce((a, x) => a + x.valid, 0);
+    $("#linkPick").innerHTML = `<option value="">Pick a tracking link</option>` + Object.keys(bySrc).sort((a, b) => srcTot(b) - srcTot(a) || a.localeCompare(b)).map((k) => `<optgroup label="${esc(k)}">${bySrc[k].map((x) => `<option value="${esc(linkKey(x))}"${linkKey(x) === key ? " selected" : ""}>${esc(linkName(x))} (${fmt(x.valid)})</option>`).join("")}</optgroup>`).join("");
+    $("#linkAll").hidden = !L;
+    const fin = (x) => x.starts ? pct(100 * x.valid / x.starts, 0) : "—";
+    const NEW_NOTE = "New schools: for educators and librarians, schools this link added to coverage; for students, schools whose first student report came through this link.";
+    const linkTable = (rows, cur) => `<div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Tracking link</th><th class="num">Starts</th><th class="num">Valid</th><th class="num tagcol">Finish rate</th><th class="num">Schools</th><th class="num">New schools</th><th class="num tagcol">First seen</th><th class="num tagcol">Last seen</th></tr></thead>
+      <tbody>${rows.map((x) => `<tr><td>${linkKey(x) === cur ? `<b>${esc(linkName(x))}</b> <small style="color:var(--muted)">this link</small>` : `<span class="lnk-a" data-go="${esc(linkGo(linkKey(x)))}">${esc(linkName(x))}</span>`}</td><td class="num">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num tagcol">${fin(x)}</td><td class="num">${fmt(x.schools)}</td><td class="num">${fmt(x.new_schools)}</td><td class="num tagcol">${x.first_seen ? mdy(x.first_seen) : "—"}</td><td class="num tagcol">${x.last_seen ? mdy(x.last_seen) : "—"}</td></tr>`).join("")}</tbody></table></div>`;
+    if (!L) {
+      $("#linkTitle").textContent = "Tracking links";
+      $("#linkNote").textContent = key ? "No reports have arrived through that link this cycle." : `${fmt(LINKS.length)} links with at least one start this cycle`;
+      $("#linkBody").innerHTML = P ? `<div class="card"><div class="sub12">${PEND}.</div></div>` : `<div class="card"><div class="card-title">All tracking links</div>${LINKS.length ? linkTable(LINKS, "") : `<div class="sec-note" style="margin-top:8px">No tagged responses yet.</div>`}<div class="sub12" style="margin-top:10px">Ranked by valid reports this cycle, all three surveys. ${NEW_NOTE}</div></div>`;
+      return;
+    }
+    $("#linkTitle").textContent = linkName(L);
+    $("#linkNote").textContent = "";
+    const today = (d.as_of || "").slice(0, 10), end = L.last_seen && L.last_seen > today ? L.last_seen : today, byDay = {};
+    (L.daily || []).forEach((r) => (byDay[r[0]] = r));
+    const days = [];
+    if (L.first_seen) for (let t = new Date(L.first_seen + "T12:00:00Z"); t.toISOString().slice(0, 10) <= end && days.length < 400; t.setUTCDate(t.getUTCDate() + 1)) { const k = t.toISOString().slice(0, 10), r = byDay[k] || [k, 0, 0, 0, 0, 0]; days.push({ date: k, starts: r[1], valid: r[2] + r[3] + r[4], nw: r[5] }); }
+    let cv = 0, cs = 0, cn = 0; const cum = days.map((x) => ({ ...x, cv: (cv += x.valid), cs: (cs += x.starts), cn: (cn += x.nw) }));
+    const SV = [["student", "Students"], ["educator", "Educators"], ["librarian", "Librarians"]].filter(([k]) => (L.surveys || {})[k]);
+    const stat = (n, l) => `<div><div class="stat40">${n}</div><div class="sub12" style="margin-top:6px">${l}</div></div>`;
+    const sts = L.states || [], topSt = sts.slice(0, 10), sibs = (bySrc[L.source] || []).filter((x) => linkKey(x) !== key);
+    $("#linkBody").innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">This link so far</div><div class="sec-note">${L.first_seen ? `first seen ${mdy(L.first_seen)} · last seen ${mdy(L.last_seen)}` : ""}</div></div>
+        <div class="cyc-stats">${stat(fmt(L.starts), "started")}${stat(fmt(L.valid), "valid reports")}${stat(fin(L), "finish rate")}${stat(fmt(L.schools), "schools")}${stat(fmt(L.new_schools), "new schools")}${stat(fmt(sts.length), sts.length === 1 ? "state" : "states")}</div>
+        <div class="sub12" style="margin-top:14px">Finish rate = valid reports out of starts. ${NEW_NOTE}</div></div>
+      <div class="lnkgrid">
+        <div class="card" style="display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Reports since the first click</div><div class="sec-note">running totals by day</div></div>
+          ${linesChart(cum, [{ name: "valid reports", val: (x) => x.cv }, { name: "starts", val: (x) => x.cs }, { name: "new schools", val: (x) => x.cn }], (x) => mdy(x.date), (x) => `${fmt(x.valid)} valid that day · ${fmt(x.cv)} so far<br>${fmt(x.cs)} starts so far · ${fmt(x.cn)} new schools so far`)}</div>
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title">Where they are</div><div class="sec-note">valid reports by state</div></div>
+          ${topSt.length ? `<div class="ranked" style="margin-top:6px">${topSt.map((x) => `<div class="row" data-go="bystate?state=${esc(x.st)}&tags=${esc(encodeURIComponent(key))}" style="cursor:pointer" title="Open this state with this link picked"><span class="n">${esc(stateNames[x.st] || x.st)}</span><span class="v">${fmt(x.n)} <small>${pct(100 * x.n / (L.valid || 1), 0)}</small></span></div>`).join("")}</div>${sts.length > topSt.length ? `<div class="sub12" style="margin-top:8px">and ${fmt(sts.length - topSt.length)} more state${sts.length - topSt.length === 1 ? "" : "s"} with ${fmt(sts.slice(10).reduce((a, x) => a + x.n, 0))} reports</div>` : ""}` : `<div class="sec-note" style="margin-top:8px">No valid reports matched to a school yet.</div>`}</div>
+      </div>
+      <div class="card" style="margin-top:16px"><div class="card-title">By survey</div>
+        <div class="tablewrap"><table style="margin-top:10px"><thead><tr><th>Survey</th><th class="num">Starts</th><th class="num">Valid</th><th class="num">Finish rate</th><th class="num">Schools</th><th class="num">New schools</th><th class="num tagcol">New MS/HS</th><th class="num tagcol">New elementary</th></tr></thead>
+        <tbody>${SV.map(([k, l]) => { const x = L.surveys[k]; return `<tr><td>${l}</td><td class="num">${fmt(x.starts)}</td><td class="num"><b>${fmt(x.valid)}</b></td><td class="num">${fin(x)}</td><td class="num">${fmt(x.schools)}</td><td class="num"><b>${fmt(x.new_schools)}</b></td><td class="num tagcol">${fmt(x.new_mshs)}</td><td class="num tagcol">${fmt(x.new_elementary)}</td></tr>`; }).join("")}</tbody></table></div></div>
+      ${sibs.length ? `<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="card-title">Next to the other links from ${esc(L.source)}</div><div class="sec-note">same columns, to compare versions of a send</div></div>${linkTable(bySrc[L.source], key)}</div>` : ""}
+      <div class="sub12" style="margin-top:12px">Link to this view: <code>#${esc(linkGo(key))}</code>. The dashboard counts what arrived through a link, not how many people it was sent to.</div>`;
+  }
+  $("#linkPick").addEventListener("change", (e) => go(e.target.value ? linkGo(e.target.value) : "link"));
   // Students band (Sadie, Dec 8, 2026): the Overview band, verbatim in structure, with the student lane's own numbers. Same MS/HS dropdown
   // (shared mshsDef), Stan with a student line, 2+ / 1 / none legend, and "+N this week" = schools whose first student report came this week.
   function renderStudentBand() {
