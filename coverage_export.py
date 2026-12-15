@@ -909,10 +909,11 @@ def main():
                         "schools": len({r["ncessch"] for r in val if r["ncessch"]}),
                         "states": sorted({by_id[r["ncessch"]]["st"] for r in val if r["ncessch"] and r["ncessch"] in by_id}),
                         "this_week": sum(1 for r in val if r["week"] == str(this_wk)), "last_week": sum(1 for r in val if r["week"] == str(last_wk)),
-                        "new_this_week": sum(1 for r in val if r.get("coverage_rank") == 1 and r["week"] == str(this_wk)),
+                        "new_this_week": sum(1 for r in val if r.get("coverage_rank") == 1 and r["week"] == str(this_wk) and r["ncessch"] and by_id[r["ncessch"]]["eligible"]),   # same rule as new_schools
                         "first_seen": min(seen).strftime("%Y-%m-%d") if seen else None, "last_seen": max(seen).strftime("%Y-%m-%d") if seen else None})
         out.sort(key=lambda x: (-x["valid"], -x["new_schools"], -x["starts"], x[fields[0]]))
         return out
+    link_of = lambda r: (src_label(r), clean_tag(r.get("utm_medium")) or "", clean_tag(r.get("utm_campaign")) or "")   # one tracking link
     lv3 = lambda sid: ("mshs" if by_id.get(sid, {}).get("level") in ("middle", "high") else "elementary" if by_id.get(sid, {}).get("level") == "elementary" else "other")
     def role_sources(survey):
         rs_s = [r for r in in_cycle if r["survey"] == survey]
@@ -928,11 +929,23 @@ def main():
         fsw = collections.Counter(src_label(r) for r in first_by.values() if r["week"] == str(this_wk))
         for x in rows:
             x["first_schools"], x["first_schools_this_week"] = fs.get(x["source"], 0), fsw.get(x["source"], 0)
+        # the same columns for each tracking link (source · medium · campaign), so a source row can open into its links (Sadie, Dec 15, 2026)
+        camp_rows = source_rows(rs_s, link_of, ["source", "medium", "campaign"])
+        lvl_by = collections.defaultdict(collections.Counter)
+        for r in rs_s:
+            if r["valid"] and r["ncessch"]:
+                lvl_by[link_of(r)][lv3(r["ncessch"])] += 1
+        fl = collections.Counter(link_of(r) for r in first_by.values())
+        flw = collections.Counter(link_of(r) for r in first_by.values() if r["week"] == str(this_wk))
+        for x in camp_rows:
+            k = (x["source"], x["medium"], x["campaign"])
+            x["valid_by_level"] = dict(lvl_by.get(k, {}))
+            x["first_schools"], x["first_schools_this_week"] = fl.get(k, 0), flw.get(k, 0)
         top = [x["source"] for x in rows[:6]]
         return {"tagged_share": pct(sum(1 for r in rs_s if clean_tag(r["utm_source"]) or clean_tag(r["src"])), len(rs_s)),
                 "by_source": rows,
                 "by_medium": source_rows(rs_s, lambda r: clean_tag(r["utm_medium"]) or "none", ["medium"]),
-                "campaigns": source_rows(rs_s, lambda r: (src_label(r), clean_tag(r["utm_medium"]) or "", clean_tag(r["utm_campaign"]) or ""), ["source", "medium", "campaign"]),
+                "campaigns": camp_rows,
                 "weekly": [{"week_start": w["week_start"], "partial": w["partial"],
                             "by_source": {sl: sum(1 for r in rs_s if r["valid"] and r["week"] == w["week_start"] and src_label(r) == sl) for sl in top},
                             "other": sum(1 for r in rs_s if r["valid"] and r["week"] == w["week_start"] and src_label(r) not in top)} for w in weekly]}
@@ -941,6 +954,50 @@ def main():
         "all": source_rows(in_cycle, src_label, ["source"]),
         "tagged_share": pct(sum(1 for r in in_cycle if clean_tag(r["utm_source"]) or clean_tag(r["src"])), len(in_cycle)),
         "roles": roles_src, "student": roles_src["student"]}
+    # ---- one tracking link at a time (Sadie, Dec 15, 2026): each source · medium · campaign with its own totals, states and days, so the
+    # page can open a single link instead of lumping a morning's sends together. Counts only: no school names, no respondent-level rows.
+    # "New schools" follows each lane's own rule: for educators and librarians, schools this link put on the coverage map; for students,
+    # schools whose first student report came through this link.
+    three = [r for r in in_cycle if r["survey"] in ("student", "educator", "librarian")]
+    first_stu = {}
+    for r in sorted((r for r in three if r["survey"] == "student" and r["valid"] and r["ncessch"] and r["recorded_at"]), key=lambda r: r["recorded_at"]):
+        first_stu.setdefault(r["ncessch"], r["response_id"])
+    first_stu_ids = set(first_stu.values())
+    is_new = lambda r: bool(r["valid"] and r["ncessch"] and ((r["response_id"] in first_stu_ids) if r["survey"] == "student"
+                            else (r.get("coverage_rank") == 1 and by_id[r["ncessch"]]["eligible"])))
+    link_groups = collections.defaultdict(list)
+    for r in three:
+        if src_label(r) != "untagged":
+            link_groups[link_of(r)].append(r)
+    links = []
+    for k, g in link_groups.items():
+        val = [r for r in g if r["valid"]]
+        per = {}
+        for sv in ("student", "educator", "librarian"):
+            gs = [r for r in g if r["survey"] == sv]
+            if gs:
+                vs = [r for r in gs if r["valid"]]
+                nw = [r for r in vs if is_new(r)]
+                per[sv] = {"starts": len(gs), "valid": len(vs), "schools": len({r["ncessch"] for r in vs if r["ncessch"]}), "new_schools": len(nw),
+                           "new_mshs": sum(1 for r in nw if lv3(r["ncessch"]) == "mshs"), "new_elementary": sum(1 for r in nw if lv3(r["ncessch"]) == "elementary")}
+        days = collections.defaultdict(lambda: [0, 0, 0, 0, 0])   # starts, student valid, educator valid, librarian valid, new schools
+        for r in g:
+            at = r["recorded_at"] or r["start_at"]
+            if not at:
+                continue
+            v = days[str(at.date())]
+            v[0] += 1
+            if r["valid"]:
+                v[{"student": 1, "educator": 2, "librarian": 3}[r["survey"]]] += 1
+                v[4] += is_new(r)
+        st_n = collections.Counter(by_id[r["ncessch"]]["st"] for r in val if r["ncessch"] and r["ncessch"] in by_id)
+        links.append({"source": k[0], "medium": k[1], "campaign": k[2], "starts": len(g), "valid": len(val),
+                      "schools": len({r["ncessch"] for r in val if r["ncessch"]}), "new_schools": sum(1 for r in val if is_new(r)),
+                      "surveys": per, "states": [{"st": st, "n": n} for st, n in st_n.most_common()],
+                      "this_week": sum(1 for r in val if r["week"] == str(this_wk)),
+                      "first_seen": min(days) if days else None, "last_seen": max(days) if days else None,
+                      "daily": [[dd] + days[dd] for dd in sorted(days)]})
+    links.sort(key=lambda x: (-x["valid"], -x["starts"], x["source"], x["medium"], x["campaign"]))
     callouts = []
     outreach_path = os.path.join(a.inputs, "outreach.csv")
     outreach = [r for r in read_csv(outreach_path)] if os.path.exists(outreach_path) else []
@@ -1155,7 +1212,16 @@ def main():
                        "by_survey": dict(collections.Counter(r["survey"] for r in rows)),
                        "new_mshs": sum(1 for r in rows if r.get("coverage_rank") == 1 and r["ncessch"] and by_id.get(r["ncessch"], {}).get("level") in ("middle", "high")),   # first-ever MS/HS reports inside the spike (Sadie, Dec 8, 2026)
                        "tagged_share": round(100 * share, 1),
-                       "tags": [{"name": tag_txt(k), "n": n} for k, n in tags.most_common(3)],
+                       "tags": [{"name": tag_txt(k), "n": n, "key": "|".join(k)} for k, n in tags.most_common(3)],
+                       "key": "|".join(ev["key"]) if ev["kind"] == "utm" else "",
+                       # a national spike broken out by tracking link (Sadie, Dec 15, 2026): every link with 8+ reports, each with its own
+                       # counts, so several sends on one morning are not lumped together
+                       "links": [{"name": tag_txt(k), "key": "|".join(k), "n": n,
+                                  "by_survey": dict(collections.Counter(r["survey"] for r in tagged if tag_of(r) == k)),
+                                  "new_mshs": sum(1 for r in tagged if tag_of(r) == k and r.get("coverage_rank") == 1 and r["ncessch"] and by_id.get(r["ncessch"], {}).get("level") in ("middle", "high"))}
+                                 for k, n in tags.most_common() if n >= 8] if ev["kind"] == "all" else [],
+                       "untagged": len(rows) - len(tagged),
+                       "untagged_by_survey": dict(collections.Counter(r["survey"] for r in rows if src_label(r) == "untagged")),
                        "hit": {"label": hit.get("label", ""), "date": hit["date"], "state": hit.get("state", "")} if hit else
                               {"label": standing.get("label", ""), "date": "", "state": standing.get("state", ""), "standing": True} if explained == "standing" else None,
                        "more_hits": max(0, len(hits) - 1),
@@ -1373,7 +1439,7 @@ def main():
         "cycle": {"name": cfg["cycle_name"], "start": iso(cycle_start)}, "fresh_start_levels": sorted(fresh_levels),
         "ccd_loaded": any(s["level"] != "unknown" for s in schools), "historical_loaded": any(s.get("hist_represented") == "true" for s in schools),
         "alerts": alerts, "levels": LEVELS, "coverage": coverage, "depth": depth, "velocity": velocity, "states": states,
-        "channels": channels, "channels_4w": channels_4w, "sources": sources, "funnel": funnel_data, "callouts": callouts, "partners": partner_rows, "dq": dq, "lists": lists,
+        "channels": channels, "channels_4w": channels_4w, "sources": sources, "links": links, "funnel": funnel_data, "callouts": callouts, "partners": partner_rows, "dq": dq, "lists": lists,
         "outreach": outreach_rows, "spikes": data_spikes,
         "report_path": f"reports/week-{this_wk.isocalendar()[0]}-W{this_wk.isocalendar()[1]:02d}.md", "config": {k: v for k, v in cfg.items() if not k.startswith("_")},
     }
