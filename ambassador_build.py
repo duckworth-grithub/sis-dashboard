@@ -4,8 +4,9 @@
     AMBASSADOR_PASSPHRASES="CA=some long passphrase" python3 ambassador_build.py --out out --publish-dir docs
 
 Runs in the refresh workflow right after coverage_export.py. For every state named in AMBASSADOR_PASSPHRASES (one
-"ST=passphrase" per line) it writes <publish-dir>/ambassador/data/<st>.enc.json, which the page at ambassador/?<st>
-opens in the ambassador's browser. Ambassadors need the address and their passphrase, and no account of any kind.
+"ST=passphrase" per line) it writes <publish-dir>/ambassador/data/<st>.enc.json. The page that opens these files is a
+separate site, the sis-ambassadors repository, so ambassadors are not sent to the dashboard. They need its address and
+their passphrase, and no account of any kind.
 
 This repository and its logs are public, so:
   * the school list is only ever written encrypted (AES-256-GCM, key by PBKDF2-SHA256, 600,000 rounds);
@@ -23,7 +24,6 @@ import gzip
 import json
 import os
 import re
-import shutil
 import sys
 import unicodedata
 from zoneinfo import ZoneInfo
@@ -202,9 +202,8 @@ def main():
     ap.add_argument("--force", action="store_true", help="rebuild even if today's file exists")
     a = ap.parse_args()
 
-    page, data = os.path.join(a.publish_dir, "ambassador"), os.path.join(a.publish_dir, "ambassador", "data")
+    data = os.path.join(a.publish_dir, "ambassador", "data")
     os.makedirs(data, exist_ok=True)
-    shutil.copy(os.path.join(HERE, "dashboard", "ambassador", "index.html"), page)
     phrases = read_passphrases(os.environ.get("AMBASSADOR_PASSPHRASES", ""))
     if not phrases:
         print("ambassador pages: no AMBASSADOR_PASSPHRASES secret, so no state was built")
