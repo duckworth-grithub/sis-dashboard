@@ -11,8 +11,8 @@ their passphrase, and no account of any kind.
 This repository and its logs are public, so:
   * the school list is only ever written encrypted (AES-256-GCM, key by PBKDF2-SHA256, 600,000 rounds);
   * nothing but counts is printed; no school name, label or passphrase;
-  * a file already built today (Eastern) with the same passphrase is left alone, because each rebuild adds a new
-    encrypted copy to git history. --force rebuilds.
+  * a state's file is rewritten only when its numbers changed, because each rewrite adds a new encrypted copy to git
+    history. data/checked.json holds the time of the last refresh, changed or not, and the page shows that time.
 
 Students only: nothing here comes from educator or librarian reports, and only counts leave the response file.
 """
@@ -50,11 +50,11 @@ def _key(passphrase, salt, iterations):
     return kdf.derive(unicodedata.normalize("NFKC", passphrase).encode("utf-8"))
 
 
-def encrypt(obj, passphrase, built):
+def encrypt(obj, passphrase):
     salt, iv = os.urandom(16), os.urandom(12)
     plain = gzip.compress(json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8"), 9)
     b64 = lambda b: base64.b64encode(b).decode("ascii")
-    return {"v": 1, "schema": SCHEMA, "built": built, "alg": "AES-256-GCM", "kdf": "PBKDF2-SHA256", "iter": ITERATIONS, "gzip": True,
+    return {"v": 1, "schema": SCHEMA, "alg": "AES-256-GCM", "kdf": "PBKDF2-SHA256", "iter": ITERATIONS, "gzip": True,
             "salt": b64(salt), "iv": b64(iv), "ct": b64(AESGCM(_key(passphrase, salt, ITERATIONS)).encrypt(iv, plain, None))}
 
 
@@ -63,16 +63,19 @@ def decrypt(e, passphrase):
     return json.loads(gzip.decompress(AESGCM(_key(passphrase, d(e["salt"]), e["iter"])).decrypt(d(e["iv"]), d(e["ct"]), None)))
 
 
-def is_current(path, passphrase, today):
+def published(path, passphrase):
+    """The data now published for a state, or None if there is none, it is an older shape or the passphrase changed."""
     try:
         with open(path, encoding="utf-8") as fh:
             e = json.load(fh)
-        if e.get("built") != today or e.get("schema") != SCHEMA:
-            return False
-        decrypt(e, passphrase)
-        return True
+        return decrypt(e, passphrase) if e.get("schema") == SCHEMA else None
     except (OSError, ValueError, KeyError, InvalidTag):
-        return False
+        return None
+
+
+def same_numbers(a, b):
+    drop = lambda d: {k: v for k, v in d.items() if k != "as_of"}
+    return bool(a) and drop(a) == drop(json.loads(json.dumps(b)))
 
 
 def read_passphrases(text):
@@ -199,7 +202,6 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "out"), help="coverage_export.py's output folder")
     ap.add_argument("--publish-dir", default=os.path.join(HERE, "docs"))
     ap.add_argument("--config", default=os.path.join(HERE, "config.json"))
-    ap.add_argument("--force", action="store_true", help="rebuild even if today's file exists")
     a = ap.parse_args()
 
     data = os.path.join(a.publish_dir, "ambassador", "data")
@@ -214,12 +216,8 @@ def main():
 
     with open(os.path.join(a.out, "coverage-data.json"), encoding="utf-8") as fh:
         as_of = dt.datetime.fromisoformat(json.load(fh)["as_of"]).astimezone(ET)
-    today = as_of.date().isoformat()
     path = lambda st: os.path.join(data, st.lower() + ".enc.json")
-    todo = [st for st in sorted(phrases) if a.force or not is_current(path(st), phrases[st], today)]
-    if not todo:
-        print("ambassador pages: already built today:", ", ".join(sorted(phrases)))
-        return
+    todo = sorted(phrases)
 
     cfg = load_config(a.config)
     cycle_start = dt.datetime.fromisoformat(cfg["cycle_start"].replace("Z", "+00:00"))
@@ -237,10 +235,14 @@ def main():
     reports.sort(key=lambda r: r["at"])
     for st in todo:
         d = build_state(st, schools, nces, listed, reports, as_of, cycle_start.date(), dt.date.fromisoformat(cfg["target_date"]))
-        with open(path(st), "w", encoding="utf-8") as fh:
-            json.dump(encrypt(d, phrases[st], today), fh)
+        changed = not same_numbers(published(path(st), phrases[st]), d)
+        if changed:
+            with open(path(st), "w", encoding="utf-8") as fh:
+                json.dump(encrypt(d, phrases[st]), fh)
         print(f"ambassador page {st}: {d['with_student']} of {d['eligible']} schools reached, {d['left_out']} left out, "
-              f"{d['link']['reports']} reports through the ambassador link")
+              f"{d['link']['reports']} reports through the ambassador link{'' if changed else ' (no change)'}")
+    with open(os.path.join(data, "checked.json"), "w", encoding="utf-8") as fh:
+        json.dump({"checked": as_of.isoformat()}, fh)
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ jobs:
             python3 coverage_export.py --allow-empty --out out --publish-dir docs
           fi
       # Encrypted data for the ambassador page, a separate site (sis-ambassadors repository). The secret holds one line per state: CA=passphrase.
-      # The school lists are written encrypted only, once a day; the log shows counts. A failure here never blocks the dashboard.
+      # The school lists are written encrypted only, when a number changed; the log shows counts. A failure here never blocks the dashboard.
       - name: Rebuild the ambassador data
         continue-on-error: true
         env:
