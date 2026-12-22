@@ -1498,7 +1498,10 @@ def main():
         import shutil as _sh
         pub = a.publish_dir
         if os.path.isdir(pub):
-            _sh.rmtree(pub)
+            for f in os.listdir(pub):       # everything is rebuilt except ambassador/, which ambassador_build.py owns and refreshes once a day
+                if f != "ambassador":
+                    p = os.path.join(pub, f)
+                    _sh.rmtree(p) if os.path.isdir(p) else os.remove(p)
         os.makedirs(os.path.join(pub, "lists"), exist_ok=True)
         _sh.copy(os.path.join(a.out, "coverage-data.json"), pub)
         # the page and its assets come straight from dashboard/, so a clean checkout publishes them too

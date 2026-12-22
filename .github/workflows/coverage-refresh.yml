@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["dashboard/**", "coverage_export.py", "common.py", "fuzzy_match.py", "build_outreach.py", "config.json", "data/**", "inputs/**", ".github/workflows/coverage-refresh.yml"]   # code or data change: republish
+    paths: ["dashboard/**", "coverage_export.py", "ambassador_build.py", "common.py", "fuzzy_match.py", "build_outreach.py", "config.json", "data/**", "inputs/**", ".github/workflows/coverage-refresh.yml"]   # code or data change: republish
 permissions:
   contents: write
 concurrency:
@@ -49,6 +49,13 @@ jobs:
             echo "No QUALTRICS_TOKEN yet: publishing the earlier waves only"
             python3 coverage_export.py --allow-empty --out out --publish-dir docs
           fi
+      # One locked page per Student State Ambassador (ambassador/?ca). The secret holds one line per state: CA=passphrase.
+      # The school lists are written encrypted only, once a day; the log shows counts. A failure here never blocks the dashboard.
+      - name: Rebuild the ambassador pages
+        continue-on-error: true
+        env:
+          AMBASSADOR_PASSPHRASES: ${{ secrets.AMBASSADOR_PASSPHRASES }}
+        run: pip install -q cryptography && python3 ambassador_build.py --out out --publish-dir docs
       # The review queue (out/queue/unmatched.csv, out/lists/pending_ambiguous.csv) is NOT saved as a run artifact.
       # In a public repository any signed-in GitHub account can download run artifacts, and the queue holds
       # response ids and typed school names. Build it locally instead: coverage_export.py --from-csv ... --out out
