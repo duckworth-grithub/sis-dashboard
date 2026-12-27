@@ -223,8 +223,51 @@ def build(survey, meta, ans, emb):
     }
 
 
-def qualtrics_export(survey, survey_id, in_progress):
+# Qualtrics refuses a request with 429 when the account or the whole license is over a limit, and now and then answers
+# 5xx or not at all. Each request is tried again a few times, further apart each time, and all the waiting in one run
+# comes out of one budget, so a run gives up well inside the 15 minutes between triggers instead of stacking up behind
+# the next one. A run that gives up exits before anything is written: the published dashboard stays as it was.
+RETRY_STATUS = (429, 500, 502, 503, 504)
+RETRY_WAITS = (20, 45, 90, 120)          # seconds before tries 2-5 of one request (a Retry-After header wins when longer)
+RETRY_BUDGET = 420                       # seconds of waiting allowed in one run, across every request
+_retry_waited = 0.0
+
+
+def qualtrics_request(method, url, what, survey, sleep=time.sleep, **kw):
+    """One Qualtrics request with bounded retries. Logs the status code and Qualtrics' own error message only."""
     import requests
+    global _retry_waited
+    for attempt in range(len(RETRY_WAITS) + 1):
+        r, why = None, None
+        try:
+            r = requests.request(method, url, **kw)
+            if r.ok:
+                return r
+            try:
+                msg = r.json()["meta"]["error"]["errorMessage"]
+            except Exception:
+                msg = "(no message)"
+            why = f"Qualtrics returned {r.status_code} while {what} ({survey}): {msg}"
+            if r.status_code not in RETRY_STATUS:
+                sys.exit(why)
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            why = f"Qualtrics did not answer while {what} ({survey}): {type(e).__name__}"
+        if attempt == len(RETRY_WAITS):
+            sys.exit(f"{why}. Gave up after {attempt + 1} tries; nothing was published.")
+        wait = RETRY_WAITS[attempt]
+        if r is not None:
+            try:
+                wait = max(wait, min(300, int(r.headers.get("Retry-After", ""))))
+            except (TypeError, ValueError):
+                pass
+        if _retry_waited + wait > RETRY_BUDGET:
+            sys.exit(f"{why}. Gave up: this run has no waiting time left ({int(_retry_waited)}s used); nothing was published.")
+        print(f"{why}. Try {attempt + 1} of {len(RETRY_WAITS) + 1}; waiting {wait}s.", flush=True)
+        sleep(wait)
+        _retry_waited += wait
+
+
+def qualtrics_export(survey, survey_id, in_progress, sleep=time.sleep):
     token, dc = os.environ["QUALTRICS_TOKEN"], os.environ["QUALTRICS_DATACENTER"]
     base, hdr = f"https://{dc}.qualtrics.com/API/v3", {"X-API-TOKEN": token, "Content-Type": "application/json"}
     body = {"format": "json", "compress": True, "questionIds": [q for q, t in pulled_fields(survey).values()],
@@ -232,29 +275,21 @@ def qualtrics_export(survey, survey_id, in_progress):
     if in_progress:
         body["exportResponsesInProgress"] = True
 
-    def check(r, what):
-        if not r.ok:
-            try:
-                msg = r.json()["meta"]["error"]["errorMessage"]
-            except Exception:
-                msg = "(no message)"
-            sys.exit(f"Qualtrics returned {r.status_code} while {what} ({survey}): {msg}")
-
-    r = requests.post(f"{base}/surveys/{survey_id}/export-responses", headers=hdr, json=body, timeout=60)
-    check(r, "starting the export")
+    r = qualtrics_request("POST", f"{base}/surveys/{survey_id}/export-responses", "starting the export", survey, sleep=sleep,
+                          headers=hdr, json=body, timeout=60)
     pid = r.json()["result"]["progressId"]
     deadline = time.time() + 900
     while True:
-        pr = requests.get(f"{base}/surveys/{survey_id}/export-responses/{pid}", headers=hdr, timeout=60)
-        check(pr, "checking progress")
+        pr = qualtrics_request("GET", f"{base}/surveys/{survey_id}/export-responses/{pid}", "checking progress", survey, sleep=sleep,
+                               headers=hdr, timeout=60)
         p = pr.json()["result"]
         if p["status"] == "complete":
             break
         if p["status"] == "failed" or time.time() > deadline:
             sys.exit(f"export failed or timed out for {survey}")
-        time.sleep(2)
-    f = requests.get(f"{base}/surveys/{survey_id}/export-responses/{p['fileId']}/file", headers=hdr, timeout=300)
-    check(f, "downloading the file")
+        sleep(2)
+    f = qualtrics_request("GET", f"{base}/surveys/{survey_id}/export-responses/{p['fileId']}/file", "downloading the file", survey,
+                          sleep=sleep, headers=hdr, timeout=300)
     with zipfile.ZipFile(io.BytesIO(f.content)) as z:
         return json.loads(z.read(z.namelist()[0]))["responses"]
 
