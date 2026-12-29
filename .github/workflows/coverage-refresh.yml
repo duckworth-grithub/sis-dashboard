@@ -1,5 +1,7 @@
 # Refresh of the coverage dashboard (every 30 minutes by day, every 2 hours overnight), run by GitHub Actions.
-# Secrets (repo Settings -> Secrets and variables -> Actions): QUALTRICS_TOKEN, QUALTRICS_DATACENTER (yul1).
+# Secrets (repo Settings -> Secrets and variables -> Actions): QUALTRICS_CLIENT_ID, QUALTRICS_CLIENT_SECRET (an OAuth client from
+# Qualtrics Account Settings -> Qualtrics IDs -> OAuth Client Manager, grant type Client Credentials, scope read:survey_responses),
+# QUALTRICS_DATACENTER (yul1). QUALTRICS_TOKEN is the legacy API token, used only when no client is set.
 # The export names only de-identified fields (no email, no IP, no free text); the raw exports never enter GitHub.
 # Inputs committed to the repo: data/ (school table, earlier-wave school counts, state codebook) and the public NCES
 # and dropdown CSVs under inputs/. Rebuild data/ locally with build_historical.py + build_schools.py when a new wave arrives.
@@ -39,14 +41,16 @@ jobs:
           fi
       - name: Pull Qualtrics (whitelisted fields only) and rebuild
         env:
+          QUALTRICS_CLIENT_ID: ${{ secrets.QUALTRICS_CLIENT_ID }}
+          QUALTRICS_CLIENT_SECRET: ${{ secrets.QUALTRICS_CLIENT_SECRET }}
           QUALTRICS_TOKEN: ${{ secrets.QUALTRICS_TOKEN }}
           QUALTRICS_DATACENTER: ${{ secrets.QUALTRICS_DATACENTER }}
           PLAUSIBLE_API_KEY: ${{ secrets.PLAUSIBLE_API_KEY }}    # site visitors for the funnel; aggregates only
         run: |
-          if [ -n "$QUALTRICS_TOKEN" ]; then
+          if [ -n "$QUALTRICS_CLIENT_ID" ] || [ -n "$QUALTRICS_TOKEN" ]; then
             python3 coverage_export.py --from-qualtrics --include-in-progress --allow-empty --out out --publish-dir docs
           else
-            echo "No QUALTRICS_TOKEN yet: publishing the earlier waves only"
+            echo "No Qualtrics credential yet: publishing the earlier waves only"
             python3 coverage_export.py --allow-empty --out out --publish-dir docs
           fi
       # Encrypted data for the ambassador page, a separate site (sis-ambassadors repository). The secret holds one line per state: CA=passphrase.
