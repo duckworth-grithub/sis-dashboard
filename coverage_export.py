@@ -1,6 +1,7 @@
 """Screens in Schools — coverage pipeline: survey responses → matched schools → status, KPIs, lists, dashboard JSON.
 
-    # from Qualtrics (daily job):   env QUALTRICS_TOKEN, QUALTRICS_DATACENTER
+    # from Qualtrics (daily job):   env QUALTRICS_CLIENT_ID, QUALTRICS_CLIENT_SECRET (OAuth client, scope read:survey_responses),
+    #                               QUALTRICS_DATACENTER; QUALTRICS_TOKEN (legacy API token) is used only when no client is set
     python3 coverage_export.py --from-qualtrics [--include-in-progress] --out out
 
     # from CSV exports (numeric values, 3 header rows) or the synthetic sample:
@@ -267,9 +268,43 @@ def qualtrics_request(method, url, what, survey, sleep=time.sleep, **kw):
         _retry_waited += wait
 
 
+_QUALTRICS_HEADERS = None
+
+
+def qualtrics_headers():
+    """Headers for the Qualtrics API, worked out once per run. With an OAuth client set (QUALTRICS_CLIENT_ID and
+    QUALTRICS_CLIENT_SECRET), a one-hour access token is requested with the client credentials and sent as a Bearer
+    token; otherwise the legacy API token is sent. Nothing secret is printed."""
+    global _QUALTRICS_HEADERS
+    if _QUALTRICS_HEADERS is None:
+        import requests
+        dc = os.environ["QUALTRICS_DATACENTER"]
+        cid, secret = os.environ.get("QUALTRICS_CLIENT_ID", "").strip(), os.environ.get("QUALTRICS_CLIENT_SECRET", "").strip()
+        token = os.environ.get("QUALTRICS_TOKEN", "").strip()
+        scope = os.environ.get("QUALTRICS_OAUTH_SCOPE", "").strip() or "read:survey_responses"
+        if cid and secret:
+            r = requests.post(f"https://{dc}.qualtrics.com/oauth2/token", auth=(cid, secret),
+                              data={"grant_type": "client_credentials", "scope": scope}, timeout=60)
+            try:
+                j = r.json()
+            except ValueError:
+                j = {}
+            if not r.ok or not j.get("access_token"):
+                why = " ".join(str(j.get(k)) for k in ("error", "error_description") if j.get(k)) or "(no message)"
+                sys.exit(f"Qualtrics refused the OAuth client ({r.status_code}) for scope {scope}: {why}")
+            print(f"Qualtrics sign-in: OAuth client, scope {j.get('scope') or scope}")
+            _QUALTRICS_HEADERS = {"Authorization": "Bearer " + j["access_token"], "Content-Type": "application/json"}
+        elif token:
+            print("Qualtrics sign-in: legacy API token (no OAuth client set)")
+            _QUALTRICS_HEADERS = {"X-API-TOKEN": token, "Content-Type": "application/json"}
+        else:
+            sys.exit("No Qualtrics credential: set QUALTRICS_CLIENT_ID and QUALTRICS_CLIENT_SECRET (or QUALTRICS_TOKEN)")
+    return _QUALTRICS_HEADERS
+
+
 def qualtrics_export(survey, survey_id, in_progress, sleep=time.sleep):
-    token, dc = os.environ["QUALTRICS_TOKEN"], os.environ["QUALTRICS_DATACENTER"]
-    base, hdr = f"https://{dc}.qualtrics.com/API/v3", {"X-API-TOKEN": token, "Content-Type": "application/json"}
+    dc = os.environ["QUALTRICS_DATACENTER"]
+    base, hdr = f"https://{dc}.qualtrics.com/API/v3", qualtrics_headers()
     body = {"format": "json", "compress": True, "questionIds": [q for q, t in pulled_fields(survey).values()],
             "embeddedDataIds": EMBEDDED_BY_SURVEY.get(survey, []), "surveyMetadataIds": METADATA}
     if in_progress:
